@@ -178,16 +178,16 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
 }
 
 /* ---------- Accessibilité : contraste élevé ---------- */
-/* Couleurs en CSS brut : @apply sur ces utilitaires créerait une dépendance circulaire. */
+/* Sélecteurs d'attribut : une classe utilitaire dans un sélecteur la redéfinirait pour Tailwind (dépendance circulaire avec @apply). */
 html.high-contrast body { background-color: #fff; color: #000; }
-html.high-contrast .text-slate-300, html.high-contrast .text-slate-400, html.high-contrast .text-slate-500,
-html.high-contrast .text-slate-600, html.high-contrast .text-slate-700 { color: #0f172a; }
-html.high-contrast .border-slate-100, html.high-contrast .border-slate-200, html.high-contrast .card { border-color: #0f172a; }
+html.high-contrast [class~="text-slate-300"], html.high-contrast [class~="text-slate-400"], html.high-contrast [class~="text-slate-500"],
+html.high-contrast [class~="text-slate-600"], html.high-contrast [class~="text-slate-700"] { color: #0f172a; }
+html.high-contrast [class~="border-slate-100"], html.high-contrast [class~="border-slate-200"], html.high-contrast .card { border-color: #0f172a; }
 html.high-contrast main a:not([class*="btn"]) { text-decoration: underline; text-underline-offset: 3px; }
 html.high-contrast :focus-visible { outline: 3px solid #000 !important; outline-offset: 2px; }
 html.high-contrast.dark body { background-color: #000; color: #fff; }
-html.high-contrast.dark .text-slate-300, html.high-contrast.dark .text-slate-400, html.high-contrast.dark .text-slate-500,
-html.high-contrast.dark .text-slate-600, html.high-contrast.dark .text-slate-700, html.high-contrast.dark .text-slate-900 { color: #fff; }
-html.high-contrast.dark .border-slate-100, html.high-contrast.dark .border-slate-200, html.high-contrast.dark .border-slate-800, html.high-contrast.dark .card { border-color: #fff; }
-html.high-contrast.dark .bg-white, html.high-contrast.dark .card { background-color: #000; }
+html.high-contrast.dark [class~="text-slate-300"], html.high-contrast.dark [class~="text-slate-400"], html.high-contrast.dark [class~="text-slate-500"],
+html.high-contrast.dark [class~="text-slate-600"], html.high-contrast.dark [class~="text-slate-700"], html.high-contrast.dark [class~="text-slate-900"] { color: #fff; }
+html.high-contrast.dark [class~="border-slate-100"], html.high-contrast.dark [class~="border-slate-200"], html.high-contrast.dark [class~="border-slate-800"], html.high-contrast.dark .card { border-color: #fff; }
+html.high-contrast.dark [class~="bg-white"], html.high-contrast.dark .card { background-color: #000; }
 html.high-contrast.dark :focus-visible { outline-color: #fff !important; }
