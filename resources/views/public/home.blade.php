@@ -139,6 +139,58 @@
         </section>
     @endif
 
+    @if ($github)
+        <section class="mx-auto max-w-6xl px-4 pt-16 sm:px-6" aria-labelledby="github-title">
+            <div class="mb-6 flex items-end justify-between gap-4">
+                <h2 id="github-title" class="font-display text-2xl font-bold text-slate-900">{{ __('Activité GitHub') }}</h2>
+                <a href="{{ $github['url'] }}" rel="noopener" target="_blank" class="inline-flex items-center gap-1 text-sm font-semibold text-primary-600 hover:text-primary-700">{{ '@'.$github['username'] }} <x-icon name="arrow-right" class="h-4 w-4" /></a>
+            </div>
+            <div class="grid gap-6 lg:grid-cols-3">
+                <div class="card grid grid-cols-3 gap-4 p-6 text-center lg:col-span-1">
+                    @foreach ([[__('Dépôts'), $github['public_repos']], [__('Étoiles'), $github['stars']], [__('Abonnés'), $github['followers']]] as [$label, $value])
+                        <div>
+                            <p class="font-display text-3xl font-bold text-slate-900">{{ number_format($value, 0, ',', ' ') }}</p>
+                            <p class="text-xs uppercase tracking-wide text-slate-500">{{ $label }}</p>
+                        </div>
+                    @endforeach
+                    @if ($github['languages'])
+                        <div class="col-span-3 text-left">
+                            <div class="flex h-2 overflow-hidden rounded-full bg-slate-200" aria-hidden="true">
+                                @foreach ($github['languages'] as $i => $language)
+                                    <span style="width: {{ $language['percent'] }}%" @class(['bg-primary-600', 'bg-sky-500', 'bg-emerald-500', 'bg-amber-500', 'bg-rose-500', 'bg-slate-400'][$i] ?? 'bg-slate-400')></span>
+                                @endforeach
+                            </div>
+                            <ul class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-600">
+                                @foreach ($github['languages'] as $i => $language)
+                                    <li class="inline-flex items-center gap-1.5"><span @class(['h-2.5 w-2.5 rounded-full', ['bg-primary-600', 'bg-sky-500', 'bg-emerald-500', 'bg-amber-500', 'bg-rose-500', 'bg-slate-400'][$i] ?? 'bg-slate-400'])></span>{{ $language['name'] }} <span class="text-slate-400">{{ $language['percent'] }} %</span></li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    @endif
+                </div>
+                <div class="card p-6 lg:col-span-2">
+                    <h3 class="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">{{ __('Dernières contributions') }}</h3>
+                    @forelse ($github['activity'] as $event)
+                        <a href="{{ $event['url'] }}" rel="noopener" target="_blank" class="flex items-center justify-between gap-4 border-b border-slate-100 py-2 last:border-0 hover:text-primary-700">
+                            <span class="min-w-0 truncate">
+                                <span class="font-medium">{{ $event['repo'] }}</span>
+                                <span class="text-sm text-slate-500">— {{ match ($event['type']) {
+                                    'PushEvent' => trans_choice(':count commit|:count commits', max(1, $event['commits'])),
+                                    'CreateEvent' => __('création'),
+                                    'PullRequestEvent' => __('pull request'),
+                                    default => __('nouvelle version'),
+                                } }}</span>
+                            </span>
+                            @if ($event['at'])<time datetime="{{ $event['at'] }}" class="shrink-0 text-sm text-slate-400">{{ \Illuminate\Support\Carbon::parse($event['at'])->diffForHumans() }}</time>@endif
+                        </a>
+                    @empty
+                        <p class="text-sm text-slate-500">{{ __('Aucune activité publique récente.') }}</p>
+                    @endforelse
+                </div>
+            </div>
+        </section>
+    @endif
+
     @if ($articles->isNotEmpty())
         <section class="mx-auto max-w-6xl px-4 pt-16 sm:px-6">
             <div class="mb-6 flex items-end justify-between gap-4">

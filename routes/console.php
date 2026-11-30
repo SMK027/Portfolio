@@ -90,3 +90,6 @@ Artisan::command('portfolio:env-check {--production : Appliquer les règles de p
 
     return $failed ? 1 : 0;
 })->purpose('Compare la configuration (.env et environnement) avec .env.example');
+
+// Activité GitHub affichée sur l'accueil (lue uniquement depuis le cache).
+Schedule::call(fn () => app(\App\Services\GithubProfile::class)->refresh())->hourly()->name('github:profil');

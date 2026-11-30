@@ -31,6 +31,7 @@ class HomeController extends Controller
             'recommendations' => $canSee('recommandations')
                 ? \App\Models\Recommendation::published()->where('is_featured', true)->ordered()->limit(3)->get()
                 : collect(),
+            'github'   => app(\App\Services\GithubProfile::class)->cached(),
             'skills'   => $canSee('competences')
                 ? Skill::groupByCategory(Skill::ordered()->get())
                 : collect(),
