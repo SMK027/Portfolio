@@ -96,3 +96,6 @@ Schedule::call(fn () => app(\App\Services\GithubProfile::class)->refresh())->hou
 
 // Page de statut publique : état des composants enregistré toutes les 5 minutes.
 Schedule::call(fn () => app(\App\Services\StatusPage::class)->record())->everyFiveMinutes()->name('statut:controle')->withoutOverlapping();
+
+// Résumé hebdomadaire (e-mail aux administrateurs et Discord), le lundi matin.
+Schedule::call(fn () => app(\App\Services\WeeklyDigest::class)->send())->weeklyOn(1, '08:00')->name('resume:hebdomadaire');

@@ -41,7 +41,18 @@
             @error('events')<p class="form-error">{{ $message }}</p>@enderror
         </x-admin.section>
 
+        <x-admin.section title="Résumé hebdomadaire">
+            <p class="text-sm text-slate-500">Chaque lundi à 8 h : visites, pages populaires, messages, rendez-vous, CV, succès, sécurité et disponibilité de la semaine écoulée.
+                Sur Discord, cochez l'événement « Résumé hebdomadaire » ci-dessus.</p>
+            <x-form.checkbox name="digest_email" label="Envoyer le résumé par e-mail aux administrateurs actifs" :checked="old('digest_email', $digestEmail)" />
+        </x-admin.section>
+
         <x-admin.form-actions />
+    </form>
+
+    <form method="POST" action="{{ route('admin.notifications.digest') }}" class="mb-3">
+        @csrf
+        <button type="submit" class="btn-secondary"><x-icon name="megaphone" class="h-4 w-4" /> Envoyer le résumé maintenant</button>
     </form>
 
     @if ($configured)

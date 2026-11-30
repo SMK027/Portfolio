@@ -24,6 +24,7 @@ class NotificationController extends Controller
             'configured' => $settings['webhook'] !== null,
             'webhookHint' => $settings['webhook'] ? '…/'.substr($settings['webhook'], -6) : null,
             'events'     => $settings['events'],
+            'digestEmail' => app(\App\Services\WeeklyDigest::class)->emailEnabled(),
         ]);
     }
 
@@ -38,6 +39,7 @@ class NotificationController extends Controller
             'webhook.regex' => 'Collez l\'URL du webhook fournie par Discord (https://discord.com/api/webhooks/…).',
         ]);
 
+        \App\Models\Setting::set(\App\Services\WeeklyDigest::EMAIL_SETTING, $request->boolean('digest_email'));
         $this->discord->save($data['webhook'] ?? null, $data['events'] ?? [], $request->boolean('forget'));
 
         return back()->with('success', $request->boolean('forget') ? 'Webhook supprimé : plus aucune notification n\'est envoyée.' : 'Notifications enregistrées.');
@@ -48,5 +50,13 @@ class NotificationController extends Controller
         $error = $this->discord->test();
 
         return back()->with($error ? 'error' : 'success', $error ? "Échec de l'envoi : {$error}" : 'Message de test envoyé dans le salon Discord.');
+    }
+
+    /** Envoi immédiat du résumé hebdomadaire (aperçu des 7 derniers jours). */
+    public function digest(\App\Services\WeeklyDigest $digest): RedirectResponse
+    {
+        $sent = $digest->send();
+
+        return back()->with($sent ? 'success' : 'error', $sent ? "Résumé envoyé ({$sent} envoi(s))." : 'Aucun canal actif : cochez l\'e-mail ou l\'événement Discord.');
     }
 }

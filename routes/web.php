@@ -236,6 +236,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
         Route::get('/', 'edit')->name('edit');
         Route::put('/', 'update')->name('update');
         Route::post('/test', 'test')->middleware('throttle:5,1')->name('test');
+        Route::post('/resume', 'digest')->middleware('throttle:3,1')->name('digest');
     });
 
     // Machine SSH bac à sable : super-administrateurs uniquement (voir sandbox/README.md)
