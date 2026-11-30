@@ -60,7 +60,7 @@ class ContentAudit
         $url = route('admin.profile.edit');
         $this->check('Profil', 'Ajouter une photo de profil', filled($p->photo_path), $url, 3);
         $this->check('Profil', 'Renseigner un titre (accroche sous le nom)', filled($p->headline), $url, 3);
-        $this->check('Profil', 'Rédiger la présentation « À propos » (150 caractères min.)', Str::length(strip_tags((string) $p->about)) >= 150, $url, 2);
+        $this->check('Profil', 'Rédiger la présentation « À propos » (150 caractères min.)', Str::length(\App\Support\EditorContent::toText($p->about)) >= 150, $url, 2);
         if (\App\Support\Modules::enabled('cv')) {
             $this->check('Profil', 'Déposer un CV', filled($p->cv_path), $url, 3);
         }
@@ -116,8 +116,9 @@ class ContentAudit
             return;
         }
         foreach (Experience::all() as $experience) {
-            $text = is_array($experience->description) ? json_encode($experience->description) : (string) $experience->description;
-            $this->check('Expériences', "« {$experience->title} » : décrire les missions", Str::length(strip_tags($text)) >= 60,
+            // Description en blocs Editor.js : longueur du texte réel, sans le balisage JSON.
+            $text = is_array($experience->description) ? \App\Support\EditorContent::toText($experience->description) : strip_tags((string) $experience->description);
+            $this->check('Expériences', "« {$experience->title} » : décrire les missions", Str::length($text) >= 60,
                 route('admin.experiences.edit', $experience));
         }
     }
