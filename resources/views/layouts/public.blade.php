@@ -20,6 +20,8 @@
         $pageTitle = $title ? $title.' — '.$siteName : $siteName.($siteProfile->headline ? ' — '.$siteProfile->headline : '');
         // URL canonique : sans paramètres, sauf la pagination
         $canonical = request()->url().(request()->integer('page') > 1 ? '?page='.request()->integer('page') : '');
+        // Aperçu générique de la page si aucune image dédiée n'est fournie.
+        $image ??= $page && $page->isAccessibleBy(null) ? route('og.page', $page->key) : null;
         $metaDescription = \Illuminate\Support\Str::limit(strip_tags($description ?? $page?->intro ?? $siteProfile->headline ?? ''), 160);
     @endphp
     <title>{{ $pageTitle }}</title>
@@ -31,7 +33,11 @@
     <meta property="og:site_name" content="{{ $siteName }}">
     <meta property="og:locale" content="{{ str_replace('-', '_', config('app.locale')) === 'fr' ? 'fr_FR' : config('app.locale') }}">
     <meta name="twitter:card" content="{{ $image ? 'summary_large_image' : 'summary' }}">
-    @if ($image)<meta property="og:image" content="{{ url($image) }}">@endif
+    @if ($image)
+        <meta property="og:image" content="{{ url($image) }}">
+        @if (str_contains($image, '/og/'))<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:type" content="image/png">@endif
+        <meta name="twitter:image" content="{{ url($image) }}">
+    @endif
     <link rel="canonical" href="{{ $canonical }}">
     @if (\App\Models\Page::isKeyAccessibleBy('veille', auth()->user()))<link rel="alternate" type="application/atom+xml" title="{{ __('Veille') }} — {{ $siteName }}" href="{{ route('articles.feed') }}">@endif
     {{-- Application installable --}}

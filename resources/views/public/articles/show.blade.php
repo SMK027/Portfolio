@@ -1,4 +1,4 @@
-<x-public-layout :page="$page" :title="$article->title" :description="$article->excerpt" :image="$article->thumbnailUrl()" type="article">
+<x-public-layout :page="$page" :title="$article->title" :description="$article->excerpt" :image="isset($preview) ? null : route('og.article', $article)" type="article">
     @push('head')
         <meta property="article:published_time" content="{{ $article->published_at?->toAtomString() }}">
         <meta property="article:modified_time" content="{{ $article->updated_at?->toAtomString() }}">

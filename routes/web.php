@@ -21,6 +21,12 @@ use Illuminate\Support\Facades\Route;
 | privée, seuls les administrateurs connectés peuvent y accéder.
 */
 
+// Images d'aperçu Open Graph générées (App\Services\OgImage).
+Route::middleware('throttle:60,1')->prefix('og')->name('og.')->group(function () {
+    Route::get('/article/{article}.png', [\App\Http\Controllers\OgImageController::class, 'article'])->name('article');
+    Route::get('/projet/{project}.png', [\App\Http\Controllers\OgImageController::class, 'project'])->name('project');
+    Route::get('/page/{key}.png', [\App\Http\Controllers\OgImageController::class, 'page'])->where('key', '[a-z0-9-]+')->name('page');
+});
 Route::get('/robots.txt', RobotsController::class)->name('robots');
 Route::get('/sitemap.xml', SitemapController::class)->name('sitemap');
 // File d'attente : rang du visiteur, interrogé par la page d'attente.

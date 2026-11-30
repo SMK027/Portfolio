@@ -1,4 +1,4 @@
-<x-public-layout :page="$page" :title="$project->title" :description="$project->excerpt(160)" :image="$project->thumbnailUrl()">
+<x-public-layout :page="$page" :title="$project->title" :description="$project->excerpt(160)" :image="route('og.project', $project)">
     @unless ($project->isListed())@push('head')<meta name="robots" content="noindex">@endpush @endunless
     @if ($project->status !== 'public' && \App\Models\Project::bypasses(auth()->user()))
         <div class="bg-amber-50 px-4 py-2 text-center text-sm text-amber-800">Aperçu administrateur — statut : <strong>{{ $project->statusLabel() }}</strong></div>
