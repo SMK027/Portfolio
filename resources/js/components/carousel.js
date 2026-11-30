@@ -12,7 +12,8 @@ export default ({ count = 0, autoplay = 0 } = {}) => ({
     timer: null,
 
     init() {
-        if (autoplay && this.count > 1) {
+        // Pas de défilement automatique si l'utilisateur a demandé moins d'animations.
+        if (autoplay && this.count > 1 && !document.documentElement.classList.contains('reduce-motion')) {
             this.timer = setInterval(() => {
                 if (!this.fullscreen) this.next();
             }, autoplay);

@@ -167,3 +167,30 @@ html.dark .from-primary-100, html.dark .from-slate-200 { background-image: linea
 .availability-calendar .fc-closed-label { @apply block p-1 text-xs font-semibold text-red-700; }
 .availability-calendar .fc-event-time { @apply text-[11px] font-semibold; }
 .availability-calendar .fc-event-title { @apply text-[11px]; }
+
+/* ---------- Accessibilité : animations réduites ---------- */
+@media (prefers-reduced-motion: reduce) {
+    html:not(.motion-ok) *, html:not(.motion-ok) *::before, html:not(.motion-ok) *::after { scroll-behavior: auto !important; }
+}
+html.reduce-motion { scroll-behavior: auto !important; }
+html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+}
+
+/* ---------- Accessibilité : contraste élevé ---------- */
+html.high-contrast { --tw-ring-color: #000; }
+html.high-contrast body { @apply bg-white text-black; }
+html.high-contrast .text-slate-300, html.high-contrast .text-slate-400, html.high-contrast .text-slate-500,
+html.high-contrast .text-slate-600, html.high-contrast .text-slate-700 { @apply text-slate-900; }
+html.high-contrast .border-slate-100, html.high-contrast .border-slate-200, html.high-contrast .card { @apply border-slate-900; }
+html.high-contrast main a:not([class*="btn"]) { text-decoration: underline; text-underline-offset: 3px; }
+html.high-contrast :focus-visible { outline: 3px solid #000 !important; outline-offset: 2px; }
+html.high-contrast.dark body { @apply bg-black text-white; }
+html.high-contrast.dark .text-slate-300, html.high-contrast.dark .text-slate-400, html.high-contrast.dark .text-slate-500,
+html.high-contrast.dark .text-slate-600, html.high-contrast.dark .text-slate-700, html.high-contrast.dark .text-slate-900 { @apply text-white; }
+html.high-contrast.dark .border-slate-100, html.high-contrast.dark .border-slate-200, html.high-contrast.dark .border-slate-800, html.high-contrast.dark .card { @apply border-white; }
+html.high-contrast.dark .bg-white, html.high-contrast.dark .card { @apply bg-black; }
+html.high-contrast.dark :focus-visible { outline-color: #fff !important; }

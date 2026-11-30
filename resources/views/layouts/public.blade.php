@@ -12,6 +12,11 @@
             try { theme = localStorage.getItem('theme'); } catch (e) {}
             const dark = theme ? theme === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
             document.documentElement.classList.toggle('dark', dark);
+            // Accessibilité : contraste élevé et animations réduites (choix mémorisé, sinon réglage de l'appareil).
+            let contrast = null, motion = null;
+            try { contrast = localStorage.getItem('contrast'); motion = localStorage.getItem('motion'); } catch (e) {}
+            document.documentElement.classList.toggle('high-contrast', contrast ? contrast === 'more' : window.matchMedia('(prefers-contrast: more)').matches);
+            document.documentElement.classList.toggle('reduce-motion', motion ? motion === 'reduce' : window.matchMedia('(prefers-reduced-motion: reduce)').matches);
         })();
     </script>
 
@@ -169,6 +174,29 @@
                 <x-icon name="moon" class="h-5 w-5" x-show="! dark" />
                 <x-icon name="sun" class="h-5 w-5" x-show="dark" x-cloak />
             </button>
+            {{-- Préférences d'accessibilité --}}
+            <div class="relative" x-data="{
+                    show: false,
+                    contrast: document.documentElement.classList.contains('high-contrast'),
+                    reduce: document.documentElement.classList.contains('reduce-motion'),
+                    set(key, cls, on, value) { document.documentElement.classList.toggle(cls, on); try { localStorage.setItem(key, value) } catch (e) {} },
+                 }" @keydown.escape="show = false" @click.outside="show = false">
+                <button type="button" @click="show = ! show" :aria-expanded="show.toString()" aria-controls="a11y-menu"
+                        class="rounded-lg p-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900" aria-label="{{ __('Accessibilité') }}" title="{{ __('Accessibilité') }}">
+                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="4.5" r="1.75"/><path stroke-linecap="round" stroke-linejoin="round" d="M5 8.25 12 9.5l7-1.25M12 9.5v4.75m0 0-3 6.25m3-6.25 3 6.25"/></svg>
+                </button>
+                <div id="a11y-menu" x-show="show" x-cloak x-transition class="absolute right-0 z-50 mt-2 w-72 rounded-xl border border-slate-200 bg-white p-4 shadow-lg" role="group" aria-label="{{ __('Préférences d\'accessibilité') }}">
+                    <label class="flex cursor-pointer items-center justify-between gap-3 py-1.5 text-sm text-slate-700">
+                        {{ __('Contraste élevé') }}
+                        <input type="checkbox" class="rounded border-slate-300 text-primary-600" x-model="contrast" @change="set('contrast', 'high-contrast', contrast, contrast ? 'more' : 'normal')">
+                    </label>
+                    <label class="flex cursor-pointer items-center justify-between gap-3 py-1.5 text-sm text-slate-700">
+                        {{ __('Réduire les animations') }}
+                        <input type="checkbox" class="rounded border-slate-300 text-primary-600" x-model="reduce" @change="set('motion', 'reduce-motion', reduce, reduce ? 'reduce' : 'normal')">
+                    </label>
+                    <p class="mt-2 text-xs text-slate-500">{{ __('Par défaut, les réglages de votre appareil sont respectés.') }}</p>
+                </div>
+            </div>
             {{-- Recherche globale (Ctrl+K ou /) --}}
             <button type="button" @click="$dispatch('open-search')" class="inline-flex items-center gap-2 rounded-lg p-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900" aria-label="Rechercher (Ctrl+K)" title="Rechercher (Ctrl+K)">
                 <x-icon name="search" class="h-5 w-5" />
