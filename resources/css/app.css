@@ -169,9 +169,6 @@ html.dark .from-primary-100, html.dark .from-slate-200 { background-image: linea
 .availability-calendar .fc-event-title { @apply text-[11px]; }
 
 /* ---------- Accessibilité : animations réduites ---------- */
-@media (prefers-reduced-motion: reduce) {
-    html:not(.motion-ok) *, html:not(.motion-ok) *::before, html:not(.motion-ok) *::after { scroll-behavior: auto !important; }
-}
 html.reduce-motion { scroll-behavior: auto !important; }
 html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after {
     animation-duration: 0.01ms !important;
@@ -181,16 +178,16 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
 }
 
 /* ---------- Accessibilité : contraste élevé ---------- */
-html.high-contrast { --tw-ring-color: #000; }
-html.high-contrast body { @apply bg-white text-black; }
+/* Couleurs en CSS brut : @apply sur ces utilitaires créerait une dépendance circulaire. */
+html.high-contrast body { background-color: #fff; color: #000; }
 html.high-contrast .text-slate-300, html.high-contrast .text-slate-400, html.high-contrast .text-slate-500,
-html.high-contrast .text-slate-600, html.high-contrast .text-slate-700 { @apply text-slate-900; }
-html.high-contrast .border-slate-100, html.high-contrast .border-slate-200, html.high-contrast .card { @apply border-slate-900; }
+html.high-contrast .text-slate-600, html.high-contrast .text-slate-700 { color: #0f172a; }
+html.high-contrast .border-slate-100, html.high-contrast .border-slate-200, html.high-contrast .card { border-color: #0f172a; }
 html.high-contrast main a:not([class*="btn"]) { text-decoration: underline; text-underline-offset: 3px; }
 html.high-contrast :focus-visible { outline: 3px solid #000 !important; outline-offset: 2px; }
-html.high-contrast.dark body { @apply bg-black text-white; }
+html.high-contrast.dark body { background-color: #000; color: #fff; }
 html.high-contrast.dark .text-slate-300, html.high-contrast.dark .text-slate-400, html.high-contrast.dark .text-slate-500,
-html.high-contrast.dark .text-slate-600, html.high-contrast.dark .text-slate-700, html.high-contrast.dark .text-slate-900 { @apply text-white; }
-html.high-contrast.dark .border-slate-100, html.high-contrast.dark .border-slate-200, html.high-contrast.dark .border-slate-800, html.high-contrast.dark .card { @apply border-white; }
-html.high-contrast.dark .bg-white, html.high-contrast.dark .card { @apply bg-black; }
+html.high-contrast.dark .text-slate-600, html.high-contrast.dark .text-slate-700, html.high-contrast.dark .text-slate-900 { color: #fff; }
+html.high-contrast.dark .border-slate-100, html.high-contrast.dark .border-slate-200, html.high-contrast.dark .border-slate-800, html.high-contrast.dark .card { border-color: #fff; }
+html.high-contrast.dark .bg-white, html.high-contrast.dark .card { background-color: #000; }
 html.high-contrast.dark :focus-visible { outline-color: #fff !important; }
