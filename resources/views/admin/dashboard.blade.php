@@ -44,6 +44,14 @@
         </a>
     @endunless
 
+    @if ($completeness !== null && $completeness < 100)
+        <a href="{{ route('admin.content-audit') }}" class="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-700 hover:bg-slate-50">
+            <span @class(['font-display text-2xl font-bold', 'text-emerald-600' => $completeness >= 85, 'text-amber-600' => $completeness >= 60 && $completeness < 85, 'text-red-600' => $completeness < 60])>{{ $completeness }}%</span>
+            <span><strong>Complétude du contenu</strong> : voir les images, descriptions et métadonnées manquantes.</span>
+            <x-icon name="arrow-right" class="ml-auto h-4 w-4 flex-none" />
+        </a>
+    @endif
+
     @if ($pendingArticles->isNotEmpty())
         <x-admin.section title="Articles à valider" description="Soumis par des contributeurs : relisez-les puis publiez-les ou renvoyez-les en brouillon.">
             @foreach ($pendingArticles as $pending)

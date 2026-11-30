@@ -33,6 +33,7 @@ class DashboardController extends Controller
                 ['label' => 'Certifications', 'count' => Certification::count(), 'route' => 'admin.certifications.index'],
             ],
             'visits'         => app(\App\Services\SiteStatistics::class)->summary(7),
+            'completeness'   => auth()->user()?->canUsePanel('seo.read|seo.write') ? app(\App\Services\ContentAudit::class)->run()['score'] : null,
             'online'         => app(\App\Services\SiteStatistics::class)->activeVisitors(),
             'unreadCount'    => ContactMessage::whereNull('read_at')->count(),
             'latestMessages' => ContactMessage::latest()->limit(5)->get(),
