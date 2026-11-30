@@ -89,6 +89,7 @@ Route::middleware('page:machine-ssh')->prefix('machine-ssh')->name('sandbox.')->
 });
 
 Route::get('/terminal', \App\Http\Controllers\TerminalController::class)->name('terminal');
+Route::post('/terminal/commande-cachee', [\App\Http\Controllers\TerminalController::class, 'secret'])->middleware('throttle:30,1')->name('terminal.secret');
 
 Route::get('/recherche', \App\Http\Controllers\SearchController::class)->middleware('throttle:60,1')->name('search');
 

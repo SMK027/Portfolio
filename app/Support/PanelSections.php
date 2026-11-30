@@ -43,6 +43,7 @@ final class PanelSections
             ['admin.seo.edit', 'Référencement', 'globe', 'admin.seo.*', 'seo.read|seo.write'],
             ['admin.quality-audits', 'Audits qualité', 'sparkles', 'admin.quality-audits', 'seo.read|seo.write'],
             ['admin.content-audit', 'Complétude', 'check', 'admin.content-audit', 'seo.read|seo.write'],
+            ['admin.terminal-commands.index', 'Mode terminal', 'terminal', 'admin.terminal-commands.*', 'terminal.read|terminal.write|terminal.delete'],
             ['admin.succes.index', 'Succès', 'trophy', 'admin.succes.*', 'achievements.read|achievements.write|achievements.delete'],
             ['admin.easter-eggs.index', 'Easter eggs', 'sparkles', 'admin.easter-eggs.*', 'easter_eggs.read|easter_eggs.write|easter_eggs.delete'],
             ['admin.maintenance.edit', 'Maintenance', 'wrench', 'admin.maintenance.*', 'maintenance.read|maintenance.manage'],

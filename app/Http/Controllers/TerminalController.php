@@ -62,7 +62,26 @@ class TerminalController extends Controller
                 'sections' => $sections,
                 'pages'    => Page::visibleTo($user)->mapWithKeys(fn (Page $p) => [$p->key => ['title' => $p->title, 'url' => $p->url()]])->all(),
                 'home'     => route('home'),
+                'welcome'  => \App\Support\TerminalBuiltins::welcome(),
+                'builtins' => collect(\App\Support\TerminalBuiltins::settings())
+                    ->map(fn ($b) => ['enabled' => $b['enabled'], 'hidden' => $b['hidden'], 'description' => $b['description'], 'message' => $b['message']])->all(),
+                'custom'   => \App\Models\TerminalCommand::where('is_active', true)->ordered()->get()->map->toTerminal()->values()->all(),
+                'secretUrl' => route('terminal.secret'),
             ],
         ]);
+    }
+
+    /** Commande cachée trouvée : succès secret (la commande est vérifiée côté serveur). */
+    public function secret(Request $request, \App\Services\Achievements $achievements): \Illuminate\Http\JsonResponse
+    {
+        $name = strtolower((string) $request->validate(['name' => ['required', 'string', 'max:32']])['name']);
+        $command = \App\Models\TerminalCommand::where('is_active', true)->where('is_hidden', true)->get()
+            ->first(fn ($c) => $c->name === $name || in_array($name, $c->aliasList(), true));
+
+        if ($command && $achievements->eligible()) {
+            $achievements->record('terminal_secret_commands', (string) $command->id);
+        }
+
+        return response()->json(['ok' => true]);
     }
 }

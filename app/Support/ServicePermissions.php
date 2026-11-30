@@ -84,6 +84,7 @@ final class ServicePermissions
             'seo.read'  => 'Consulter les réglages de référencement',
             'seo.write' => 'Modifier le référencement (indexation par les moteurs)',
         ],
+        'Mode terminal' => self::CRUD['terminal'],
         'Audits qualité' => [
             'audits.write' => 'Envoyer les résultats des audits Lighthouse et axe (intégration continue)',
         ],
@@ -127,6 +128,7 @@ final class ServicePermissions
         'certifications' => ['certifications.read' => 'Lire les certifications', 'certifications.write' => 'Créer et modifier des certifications', 'certifications.delete' => 'Supprimer des certifications'],
         'skills'         => ['skills.read' => 'Lire les compétences', 'skills.write' => 'Créer et modifier des compétences', 'skills.delete' => 'Supprimer des compétences'],
         'hobbies'        => ['hobbies.read' => 'Lire les loisirs', 'hobbies.write' => 'Créer et modifier des loisirs', 'hobbies.delete' => 'Supprimer des loisirs'],
+        'terminal'       => ['terminal.read' => 'Consulter les commandes du mode terminal', 'terminal.write' => 'Créer et modifier les commandes du mode terminal (intégrées comprises)', 'terminal.delete' => 'Supprimer des commandes personnalisées du mode terminal'],
         'themes'         => ['themes.read' => 'Lire les thèmes', 'themes.write' => 'Créer et modifier des thèmes', 'themes.delete' => 'Supprimer des thèmes'],
     ];
 

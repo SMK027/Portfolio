@@ -13,6 +13,10 @@ const SECTION_LABELS = {
 const escape = (text) => String(text ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const link = (url, label) => `<a href="${escape(url)}" class="t-link">${escape(label ?? url)}</a>`;
 const externalLink = (url, label) => `<a href="${escape(url)}" class="t-link" target="_blank" rel="noopener noreferrer">${escape(label ?? url)}</a>`;
+// Texte d'une commande personnalisée : échappé, variables remplacées, adresses converties en liens.
+const fill = (template, vars) => escape(template)
+    .replace(/\{(\w+)\}/g, (match, key) => (key in vars ? escape(vars[key]) : match))
+    .replace(/(https?:\/\/[^\s<]+)/g, (url) => `<a href="${url}" class="t-link" target="_blank" rel="noopener noreferrer">${url}</a>`);
 const dim = (text) => `<span class="t-dim">${escape(text)}</span>`;
 const accent = (text) => `<span class="t-accent">${escape(text)}</span>`;
 
@@ -22,6 +26,20 @@ export function mountTerminal(root) {
     const input = root.querySelector('[data-terminal-input]');
     const promptLabel = root.querySelector('[data-terminal-prompt]');
     const sections = data.sections ?? {};
+
+    const builtins = data.builtins ?? {};
+    const vars = (args) => ({
+        nom: data.name, user: data.user, args: args.join(' '),
+        date: new Date().toLocaleDateString('fr-FR', { dateStyle: 'long' }),
+        heure: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
+    });
+    // Commande cachée trouvée : signalée au serveur (succès secret), une fois par session.
+    const reported = new Set();
+    const reportSecret = (name) => {
+        if (reported.has(name) || ! data.secretUrl || ! window.axios) { return; }
+        reported.add(name);
+        window.axios.post(data.secretUrl, { name }).catch(() => {});
+    };
 
     let cwd = '~';
     const history = [];
@@ -229,13 +247,41 @@ export function mountTerminal(root) {
         echo: { run: (args) => print(escape(args.join(' '))) },
         date: { run: () => print(escape(new Date().toLocaleString('fr-FR', { dateStyle: 'full', timeStyle: 'medium' }))) },
         clear: { description: 'effacer l\'écran', run: () => { output.innerHTML = ''; } },
-        sudo: { run: () => print(`${escape(data.user)} n'apparaît pas dans le fichier sudoers. Cet incident sera signalé. 😉`) },
-        rm: { run: () => print('rm: suppression refusée — le portfolio tient à son contenu.') },
+        sudo: { run: (args) => printLines(fill(builtins.sudo?.message ?? '', vars(args)).split('\n')) },
+        rm: { run: (args) => printLines(fill(builtins.rm?.message ?? '', vars(args)).split('\n')) },
         exit: { description: 'revenir au site', run: () => openUrl(data.home, 'Retour au site…') },
     };
+    // Réglages des commandes intégrées (administration → Mode terminal).
+    Object.entries(builtins).forEach(([name, settings]) => {
+        if (! commands[name]) { return; }
+        if (! settings.enabled) { delete commands[name]; return; }
+        commands[name].description = settings.hidden ? null : (settings.description ?? commands[name].description);
+        commands[name].hidden = settings.hidden;
+    });
+
     // Alias (absents de l'aide)
     Object.entries({ gui: 'exit', quit: 'exit', dir: 'ls', type: 'cat', cls: 'clear', about: 'whoami' })
-        .forEach(([alias, name]) => { commands[alias] = { run: commands[name].run }; });
+        .forEach(([alias, name]) => { if (commands[name]) { commands[alias] = { run: commands[name].run, hidden: true }; } });
+
+    // Commandes personnalisées : elles remplacent une commande intégrée du même nom.
+    (data.custom ?? []).forEach((custom) => {
+        const command = {
+            description: custom.description,
+            hidden: custom.hidden,
+            run: (args, depth = 0) => {
+                if (custom.hidden) { reportSecret(custom.name); }
+                if (custom.type === 'link') { openUrl(custom.target); return; }
+                if (custom.type === 'alias') {
+                    if (depth > 5) { print(dim(`${custom.name} : trop d'alias imbriqués.`)); return; }
+                    execute(`${custom.target} ${args.join(' ')}`.trim(), depth + 1);
+                    return;
+                }
+                printLines(fill(custom.content, vars(args)).split('\n'));
+            },
+        };
+        commands[custom.name] = command;
+        custom.aliases.forEach((alias) => { commands[alias] = { ...command, description: null, hidden: true }; });
+    });
 
     const run = (line) => {
         print(`<span class="t-prompt">${escape(prompt())}</span> ${escape(line)}`);
@@ -244,14 +290,18 @@ export function mountTerminal(root) {
         history.push(trimmed);
         historyIndex = history.length;
 
-        const [name, ...args] = trimmed.split(/\s+/);
+        execute(trimmed);
+    };
+
+    function execute(line, depth = 0) {
+        const [name, ...args] = line.split(/\s+/);
         const command = commands[name.toLowerCase()];
         if (command) {
-            command.run(args);
+            command.run(args, depth);
         } else {
             print(`${escape(name)} : commande introuvable. Tapez ${accent('help')}.`);
         }
-    };
+    }
 
     const complete = () => {
         const value = input.value;
@@ -259,7 +309,7 @@ export function mountTerminal(root) {
         const last = parts[parts.length - 1];
         let candidates;
         if (parts.length === 1) {
-            candidates = Object.keys(commands);
+            candidates = Object.keys(commands).filter((name) => ! commands[name].hidden);
         } else {
             const slash = last.lastIndexOf('/');
             const base = slash >= 0 ? last.slice(0, slash + 1) : '';
@@ -303,10 +353,6 @@ export function mountTerminal(root) {
     root.addEventListener('click', () => { if (! window.getSelection()?.toString()) { input.focus(); } });
 
     updatePrompt();
-    printLines([
-        `Bienvenue dans le terminal de ${accent(data.name)}.`,
-        `Tapez ${accent('help')} pour la liste des commandes, ${accent('exit')} pour revenir au site.`,
-        '',
-    ]);
+    printLines([...fill(data.welcome ?? '', vars([])).split('\n'), '']);
     input.focus();
 }

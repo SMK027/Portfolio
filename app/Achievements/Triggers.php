@@ -32,6 +32,7 @@ final class Triggers
         'appointment_booked'  => ['Demandes de rendez-vous', 'interaction', 'count', 'demandes'],
         'cv_downloaded'       => ['Téléchargements du CV', 'interaction', 'count', 'téléchargements'],
         'terminal_opened'     => ['Ouvertures du mode terminal', 'interaction', 'count', 'ouvertures'],
+        'terminal_secret_commands' => ['Commandes cachées du mode terminal trouvées', 'secret', 'distinct', 'commandes'],
         'easter_egg_found'    => ['Accès à la page secrète', 'secret', 'count', 'accès'],
         'easter_eggs_unlocked' => ['Éléments secrets déverrouillés', 'secret', 'distinct', 'éléments'],
         'night_visit'         => ['Visite entre minuit et 5 h', 'secret', 'count', 'pages vues'],
@@ -79,6 +80,15 @@ final class Triggers
             $row('Apprenti administrateur', 'Valider 3 défis Linux.', 'academic-cap', 'sandbox_challenges', 3),
             $row('Maître du shell', 'Valider les 5 défis Linux.', 'trophy', 'sandbox_challenges', 5),
         ];
+    }
+
+    /** Succès des commandes cachées du mode terminal (migration 2026_11_30_000008). */
+    public static function terminalDefaults(): array
+    {
+        return [[
+            'title' => 'Initié', 'description' => 'Trouver une commande cachée du mode terminal.', 'icon' => 'terminal',
+            'trigger' => 'terminal_secret_commands', 'threshold' => 1, 'category' => 'secret', 'is_secret' => true,
+        ]];
     }
 
     /** Succès des défis CTF (ajoutés par la migration 2026_11_30_000006). */
