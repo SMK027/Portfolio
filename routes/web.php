@@ -108,6 +108,9 @@ Route::middleware('page:machine-ssh')->prefix('machine-ssh')->name('sandbox.')->
     Route::get('/', [\App\Http\Controllers\SandboxController::class, 'show'])->name('show');
     Route::post('/ticket', [\App\Http\Controllers\SandboxController::class, 'ticket'])->middleware('throttle:10,1')->name('ticket');
     Route::post('/defis', [\App\Http\Controllers\SandboxController::class, 'challenge'])->middleware('throttle:10,1')->name('challenge');
+    Route::get('/ctf', [\App\Http\Controllers\SandboxCtfController::class, 'state'])->middleware('throttle:30,1')->name('ctf.state');
+    Route::post('/ctf/indice', [\App\Http\Controllers\SandboxCtfController::class, 'hint'])->middleware('throttle:20,1')->name('ctf.hint');
+    Route::post('/ctf/drapeau', [\App\Http\Controllers\SandboxCtfController::class, 'submit'])->middleware('throttle:10,1')->name('ctf.submit');
 });
 
 Route::get('/terminal', \App\Http\Controllers\TerminalController::class)->name('terminal');

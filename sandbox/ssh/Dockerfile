@@ -23,6 +23,9 @@ COPY motd /etc/motd
 COPY defis/build.sh /tmp/defis-build.sh
 COPY defis/defis /usr/local/bin/defis
 RUN sh /tmp/defis-build.sh && rm /tmp/defis-build.sh && chmod 0755 /usr/local/bin/defis
+# Défis CTF (drapeaux validés sur le portfolio, indices contre des points)
+COPY ctf/build.sh /tmp/ctf-build.sh
+RUN sh /tmp/ctf-build.sh && rm /tmp/ctf-build.sh
 RUN chmod 0755 /usr/local/sbin/sandboxctl /usr/local/sbin/entrypoint.sh /usr/local/sbin/agent-keys /usr/local/sbin/session \
     && cp /etc/motd /etc/motd.default \
     && chmod 0644 /etc/motd /etc/motd.default /etc/ssh/sshd_config

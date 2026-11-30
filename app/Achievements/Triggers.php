@@ -38,6 +38,7 @@ final class Triggers
         'achievements_page'   => ['Consultation de la page des succès', 'secret', 'count', 'consultations'],
         'sandbox_terminal_opened' => ['Connexions au terminal web de la machine SSH', 'sandbox', 'count', 'connexions'],
         'sandbox_challenges'  => ['Défis Linux de la machine SSH validés', 'sandbox', 'distinct', 'défis'],
+        'sandbox_ctf'         => ['Drapeaux CTF de la machine SSH validés', 'sandbox', 'distinct', 'drapeaux'],
         'visit_days'          => ['Jours de visite différents', 'loyalty', 'distinct', 'jours'],
         'minutes_spent'       => ['Minutes passées sur le site', 'loyalty', 'count', 'minutes'],
         'achievements_unlocked' => ['Autres succès débloqués', 'loyalty', 'total', 'succès'],
@@ -77,6 +78,18 @@ final class Triggers
             $row('Premier défi', 'Valider un défi Linux de la machine SSH.', 'check', 'sandbox_challenges', 1),
             $row('Apprenti administrateur', 'Valider 3 défis Linux.', 'academic-cap', 'sandbox_challenges', 3),
             $row('Maître du shell', 'Valider les 5 défis Linux.', 'trophy', 'sandbox_challenges', 5),
+        ];
+    }
+
+    /** Succès des défis CTF (ajoutés par la migration 2026_11_30_000006). */
+    public static function ctfDefaults(): array
+    {
+        $row = fn ($title, $description, $icon, $threshold) => compact('title', 'description', 'icon', 'threshold') + ['trigger' => 'sandbox_ctf', 'category' => 'sandbox', 'is_secret' => false];
+
+        return [
+            $row('Premier drapeau', 'Capturer un drapeau CTF sur la machine SSH.', 'badge', 1),
+            $row('Chasseur de drapeaux', 'Capturer 3 drapeaux CTF.', 'sparkles', 3),
+            $row('Champion du CTF', 'Capturer les 6 drapeaux CTF.', 'trophy', 6),
         ];
     }
 

@@ -117,5 +117,59 @@
                 <p x-show="message" x-text="message" x-cloak :class="ok ? 'text-emerald-600' : 'text-red-600'" class="text-sm font-medium" role="status"></p>
             </section>
         @endif
+    
+        {{-- Défis CTF : drapeaux validés ici, indices contre des points --}}
+        <section class="card space-y-5 p-6" aria-labelledby="ctf-title" x-data="{
+                score: 0, max: {{ \App\Achievements\SandboxCtf::maxScore() }}, challenges: [], flags: {}, messages: {}, busy: null,
+                async load() { try { this.apply((await window.axios.get(@js(route('sandbox.ctf.state')))).data); } catch (e) {} },
+                apply(data) { this.score = data.score; this.max = data.max; this.challenges = data.challenges; },
+                async hint(c) {
+                    if (! confirm(@js(__('Dévoiler un indice retire :penalty % des points de ce défi. Continuer ?', ['penalty' => \App\Achievements\SandboxCtf::HINT_PENALTY])))) return;
+                    this.busy = c.number;
+                    try { this.apply((await window.axios.post(@js(route('sandbox.ctf.hint')), { number: c.number })).data); } finally { this.busy = null; }
+                },
+                async submit(c) {
+                    this.busy = c.number;
+                    try {
+                        const { data } = await window.axios.post(@js(route('sandbox.ctf.submit')), { number: c.number, flag: this.flags[c.number] ?? '' });
+                        this.apply(data); this.messages[c.number] = { ok: true, text: data.message }; this.flags[c.number] = '';
+                    } catch (e) {
+                        this.messages[c.number] = { ok: false, text: e.response?.data?.message ?? @js(__('Vérification impossible pour le moment.')) };
+                    } finally { this.busy = null; }
+                },
+            }" x-init="load()">
+            <div class="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                    <h2 id="ctf-title" class="flex items-center gap-2 font-display text-lg font-semibold text-slate-900"><x-icon name="badge" class="h-5 w-5 text-rose-500" /> {{ __('Défis CTF') }}</h2>
+                    <p class="mt-1 text-sm text-slate-600">
+                        {!! __('Sur la machine, consultez :file : chaque défi cache un drapeau <code class="rounded bg-slate-100 px-1 font-mono">FLAG{…}</code>. Chaque indice coûte :penalty % des points du défi.', ['file' => '<code class="rounded bg-slate-100 px-1 font-mono">~/ctf/LISEZMOI.txt</code>', 'penalty' => \App\Achievements\SandboxCtf::HINT_PENALTY]) !!}
+                    </p>
+                </div>
+                <p class="text-right"><span class="font-display text-3xl font-bold text-slate-900" x-text="score">0</span> <span class="text-slate-500">/ <span x-text="max"></span> {{ __('pts') }}</span></p>
+            </div>
+
+            <div class="grid gap-4 md:grid-cols-2">
+                <template x-for="c in challenges" :key="c.number">
+                    <article class="rounded-xl border border-slate-200 p-4" :class="c.solved && 'border-emerald-300 bg-emerald-50/50 dark:bg-emerald-950/20'">
+                        <header class="flex items-center justify-between gap-2">
+                            <h3 class="font-semibold text-slate-900"><span x-text="c.number + '. ' + c.title"></span> <span x-show="c.solved" class="text-emerald-600">✔</span></h3>
+                            <span class="text-sm text-slate-500" x-text="c.solved ? '+' + c.available + ' pts' : c.available + ' / ' + c.points + ' pts'"></span>
+                        </header>
+                        <ul class="mt-2 space-y-1 text-sm text-amber-800 dark:text-amber-300" x-show="c.hints.length">
+                            <template x-for="(h, i) in c.hints" :key="i"><li class="rounded bg-amber-50 px-2 py-1 dark:bg-amber-950/30" x-text="'💡 ' + h"></li></template>
+                        </ul>
+                        <form x-show="! c.solved" @submit.prevent="submit(c)" class="mt-3 flex gap-2">
+                            <label class="sr-only" :for="'flag-' + c.number">{{ __('Drapeau') }}</label>
+                            <input :id="'flag-' + c.number" x-model="flags[c.number]" required maxlength="120" placeholder="FLAG{…}" autocomplete="off" autocapitalize="off" spellcheck="false" class="form-input flex-1 font-mono text-sm">
+                            <button type="submit" class="btn-primary btn-sm" :disabled="busy === c.number">{{ __('Valider') }}</button>
+                        </form>
+                        <button type="button" x-show="! c.solved && c.hintsLeft > 0" @click="hint(c)" :disabled="busy === c.number" class="mt-2 text-xs font-medium text-amber-700 hover:underline dark:text-amber-400">
+                            {{ __('Obtenir un indice') }} (<span x-text="c.hintsLeft"></span>)
+                        </button>
+                        <p x-show="messages[c.number]" x-text="messages[c.number]?.text" :class="messages[c.number]?.ok ? 'text-emerald-600' : 'text-red-600'" class="mt-2 text-sm font-medium" role="status"></p>
+                    </article>
+                </template>
+            </div>
+        </section>
     </div>
 </x-public-layout>

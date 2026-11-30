@@ -160,7 +160,7 @@ class AchievementTest extends TestCase
 
     public function test_sandbox_achievements_are_installed(): void
     {
-        $this->assertSame(5, Achievement::where('category', 'sandbox')->count());
+        $this->assertSame(8, Achievement::where('category', 'sandbox')->count()); // terminal et défis Linux (5), CTF (3)
         $this->assertSame(1, Achievement::where('title', 'Premier défi')->count());
     }
 
