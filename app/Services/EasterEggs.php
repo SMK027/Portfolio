@@ -33,7 +33,7 @@ class EasterEggs
 
     public function isEnabled(): bool
     {
-        return (bool) $this->settings()['enabled'];
+        return (bool) $this->settings()['enabled'] && \App\Support\Modules::enabled('easter_eggs');
     }
 
     /**
@@ -64,7 +64,7 @@ class EasterEggs
     public function triggers(): ?array
     {
         $settings = $this->settings();
-        if (! $settings['enabled']) {
+        if (! $this->isEnabled()) {
             return null;
         }
 
@@ -81,7 +81,7 @@ class EasterEggs
     public function matchesTrigger(array $keys, bool $click): bool
     {
         $settings = $this->settings();
-        if (! $settings['enabled']) {
+        if (! $this->isEnabled()) {
             return false;
         }
         if ($click) {

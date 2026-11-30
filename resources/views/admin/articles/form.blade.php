@@ -36,6 +36,7 @@
                 <x-admin.section>
                     <x-form.input name="title" label="Titre" :value="$article->title" required />
                     <x-form.textarea name="excerpt" label="Résumé" :value="$article->excerpt" rows="2" maxlength="500" help="Affiché sur les cartes d'articles (500 caractères max.)." />
+                    @module('veille_series')
                     <div class="grid gap-4 sm:grid-cols-[1fr_8rem]">
                         <x-form.input name="series" label="Série (facultatif)" :value="$article->series" maxlength="120" list="article-series" help="Regroupe des articles à lire dans l'ordre (ex. « Kubernetes de zéro »)." />
                         <x-form.input name="series_position" label="Partie n°" type="number" min="1" max="999" :value="$article->series_position" />
@@ -43,6 +44,7 @@
                     <datalist id="article-series">
                         @foreach (\App\Models\Article::seriesNames() as $name)<option value="{{ $name }}"></option>@endforeach
                     </datalist>
+                    @endmodule
                 </x-admin.section>
 
                 <x-admin.section title="Contenu">

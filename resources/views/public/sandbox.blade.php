@@ -117,6 +117,7 @@
             </section>
         @endif
     
+        @module('ctf')
         {{-- Défis CTF : drapeaux validés ici, indices contre des points --}}
         <section class="card space-y-5 p-6" aria-labelledby="ctf-title" x-data="{
                 score: 0, max: {{ \App\Achievements\SandboxCtf::maxScore() }}, challenges: [], flags: {}, messages: {}, busy: null,
@@ -170,5 +171,6 @@
                 </template>
             </div>
         </section>
+        @endmodule
     </div>
 </x-public-layout>

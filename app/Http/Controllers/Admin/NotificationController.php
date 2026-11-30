@@ -40,7 +40,10 @@ class NotificationController extends Controller
         ]);
 
         \App\Models\Setting::set(\App\Services\WeeklyDigest::EMAIL_SETTING, $request->boolean('digest_email'));
-        $this->discord->save($data['webhook'] ?? null, $data['events'] ?? [], $request->boolean('forget'));
+        // Événements des modules désactivés (non affichés) : cochés comme avant.
+        $hidden = array_diff(array_keys(DiscordNotifier::EVENTS), array_keys(DiscordNotifier::availableEvents()));
+        $events = [...($data['events'] ?? []), ...array_intersect($this->discord->settings()['events'], $hidden)];
+        $this->discord->save($data['webhook'] ?? null, $events, $request->boolean('forget'));
 
         return back()->with('success', $request->boolean('forget') ? 'Webhook supprimé : plus aucune notification n\'est envoyée.' : 'Notifications enregistrées.');
     }

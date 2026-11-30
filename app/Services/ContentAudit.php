@@ -33,7 +33,9 @@ class ContentAudit
         $this->articles();
         $this->experiences();
         $this->recommendations();
-        $this->translations();
+        if (\App\Support\Modules::enabled('anglais')) {
+            $this->translations();
+        }
 
         $checks = collect($this->checks);
         $total = $checks->sum('weight');
@@ -59,14 +61,16 @@ class ContentAudit
         $this->check('Profil', 'Ajouter une photo de profil', filled($p->photo_path), $url, 3);
         $this->check('Profil', 'Renseigner un titre (accroche sous le nom)', filled($p->headline), $url, 3);
         $this->check('Profil', 'Rédiger la présentation « À propos » (150 caractères min.)', Str::length(strip_tags((string) $p->about)) >= 150, $url, 2);
-        $this->check('Profil', 'Déposer un CV', filled($p->cv_path), $url, 3);
+        if (\App\Support\Modules::enabled('cv')) {
+            $this->check('Profil', 'Déposer un CV', filled($p->cv_path), $url, 3);
+        }
         $this->check('Profil', 'Indiquer une localisation', filled($p->location), $url);
         $this->check('Profil', 'Ajouter au moins deux liens (GitHub, LinkedIn…)', $p->socialLinks()->count() >= 2, $url, 2);
     }
 
     private function pages(): void
     {
-        foreach (Page::allOrdered()->whereIn('status', [Page::PUBLIC, Page::UNLISTED]) as $page) {
+        foreach (Page::allOrdered()->whereIn('status', [Page::PUBLIC, Page::UNLISTED])->filter->moduleEnabled() as $page) {
             // L'introduction sert de description pour les moteurs de recherche.
             $this->check('Pages', "« {$page->title} » : écrire une introduction (description SEO, 50 caractères min.)",
                 Str::length(strip_tags((string) $page->intro)) >= 50, route('admin.pages.index'));
@@ -75,6 +79,9 @@ class ContentAudit
 
     private function projects(): void
     {
+        if (\App\Support\Modules::disabled('projets')) {
+            return;
+        }
         $projects = Project::listed()->with('thumbnail', 'themes', 'skills', 'links')->get();
         $this->check('Projets', 'Publier au moins trois projets', $projects->count() >= 3, route('admin.projets.index'), 3);
 
@@ -91,6 +98,9 @@ class ContentAudit
 
     private function articles(): void
     {
+        if (\App\Support\Modules::disabled('veille')) {
+            return;
+        }
         foreach (Article::published()->with('themes')->get() as $article) {
             $url = route('admin.articles.edit', $article);
             $name = "« {$article->title} »";
@@ -102,6 +112,9 @@ class ContentAudit
 
     private function experiences(): void
     {
+        if (\App\Support\Modules::disabled('experiences')) {
+            return;
+        }
         foreach (Experience::all() as $experience) {
             $text = is_array($experience->description) ? json_encode($experience->description) : (string) $experience->description;
             $this->check('Expériences', "« {$experience->title} » : décrire les missions", Str::length(strip_tags($text)) >= 60,
@@ -116,7 +129,7 @@ class ContentAudit
         $profile = Profile::current();
         $this->check($group, 'Traduire la présentation (titre, à propos)', $profile->translationCompleteness() === 100, route('admin.profile.edit'), 2);
 
-        $untranslatedPages = Page::allOrdered()->whereIn('status', [Page::PUBLIC, Page::UNLISTED])
+        $untranslatedPages = Page::allOrdered()->whereIn('status', [Page::PUBLIC, Page::UNLISTED])->filter->moduleEnabled()
             ->filter(fn (Page $p) => blank($p->translation('title')) && __($p->getRawOriginal('title')) === $p->getRawOriginal('title'));
         $this->check($group, 'Traduire le titre des pages : '.$untranslatedPages->pluck('title')->join(', '), $untranslatedPages->isEmpty(), route('admin.pages.index'));
 
@@ -130,6 +143,9 @@ class ContentAudit
 
     private function recommendations(): void
     {
+        if (\App\Support\Modules::disabled('recommandations')) {
+            return;
+        }
         $this->check('Recommandations', 'Obtenir au moins une recommandation publiée',
             Recommendation::published()->exists(), route('admin.recommendations.index'), 2);
     }

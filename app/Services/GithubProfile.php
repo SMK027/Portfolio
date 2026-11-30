@@ -33,6 +33,9 @@ class GithubProfile
     /** Données en cache (null tant qu'aucune récupération n'a réussi). */
     public function cached(): ?array
     {
+        if (\App\Support\Modules::disabled('github')) {
+            return null;
+        }
         $data = Cache::get(self::CACHE_KEY);
 
         return is_array($data) && ($data['username'] ?? null) === self::username() ? $data : null;
@@ -40,6 +43,9 @@ class GithubProfile
 
     public function refresh(): ?array
     {
+        if (\App\Support\Modules::disabled('github')) {
+            return null;
+        }
         $username = self::username();
         if (! $username) {
             Cache::forget(self::CACHE_KEY);

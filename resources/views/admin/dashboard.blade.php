@@ -52,6 +52,7 @@
         </a>
     @endif
 
+    @module('veille')
     @if ($pendingArticles->isNotEmpty())
         <x-admin.section title="Articles à valider" description="Soumis par des contributeurs : relisez-les puis publiez-les ou renvoyez-les en brouillon.">
             @foreach ($pendingArticles as $pending)
@@ -65,7 +66,9 @@
             @endforeach
         </x-admin.section>
     @endif
+    @endmodule
 
+    @module('statistiques')
     <a href="{{ route('admin.statistics', ['periode' => 7]) }}" class="card flex flex-wrap items-center justify-between gap-4 p-5 transition hover:border-primary-200 hover:shadow-md">
         <div>
             <p class="text-sm text-slate-500">Visites des 7 derniers jours</p>
@@ -93,6 +96,7 @@
         </div>
         <span class="text-sm font-semibold text-primary-600">Statistiques détaillées →</span>
     </a>
+    @endmodule
 
     <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
         @foreach ($stats as $stat)
@@ -101,13 +105,16 @@
                 <p class="mt-1 font-display text-3xl font-bold text-slate-900">{{ $stat['count'] }}</p>
             </a>
         @endforeach
+        @module('contact')
         <a href="{{ route('admin.messages.index') }}" class="card p-5 transition hover:border-primary-200 hover:shadow-md {{ $unreadCount ? 'border-primary-200 bg-primary-50' : '' }}">
             <p class="text-sm text-slate-500">Messages non lus</p>
             <p class="mt-1 font-display text-3xl font-bold {{ $unreadCount ? 'text-primary-700' : 'text-slate-900' }}">{{ $unreadCount }}</p>
         </a>
+        @endmodule
     </div>
 
     <div class="grid gap-6 lg:grid-cols-2">
+        @module('contact')
         <x-admin.section title="Derniers messages">
             @forelse ($latestMessages as $message)
                 <a href="{{ route('admin.messages.show', $message) }}" class="-mx-2 flex items-start gap-3 rounded-lg px-2 py-2 hover:bg-slate-50">
@@ -121,8 +128,10 @@
                 <p class="text-sm text-slate-500">Aucun message reçu.</p>
             @endforelse
         </x-admin.section>
+        @endmodule
 
         <div class="space-y-6">
+            @module('veille')
             <x-admin.section title="Brouillons et articles programmés">
                 @forelse ($drafts as $draft)
                     <a href="{{ route('admin.articles.edit', $draft) }}" class="-mx-2 flex items-center justify-between gap-3 rounded-lg px-2 py-2 hover:bg-slate-50">
@@ -133,6 +142,7 @@
                     <p class="text-sm text-slate-500">Aucun brouillon.</p>
                 @endforelse
             </x-admin.section>
+            @endmodule
 
             <x-admin.section title="Pages privées">
                 @forelse ($privatePages as $privatePage)

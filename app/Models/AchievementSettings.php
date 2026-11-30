@@ -21,7 +21,7 @@ final class AchievementSettings
 
     public static function enabled(): bool
     {
-        return (bool) self::current()['enabled'];
+        return (bool) self::current()['enabled'] && \App\Support\Modules::enabled('succes');
     }
 
     public static function save(array $values): void

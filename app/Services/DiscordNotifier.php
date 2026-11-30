@@ -33,6 +33,18 @@ class DiscordNotifier
     ];
 
     /** Adresses de webhook acceptées (empêche d'envoyer des requêtes ailleurs). */
+    /** Événement => module requis (App\Support\Modules) : sans lui, l'événement n'est ni proposé ni envoyé. */
+    public const MODULES = [
+        'contact' => 'contact', 'appointment' => 'rendez_vous', 'cv_download' => 'cv', 'recommendation' => 'recommandations',
+        'easter_egg' => 'easter_eggs', 'sandbox' => 'machine_ssh', 'recruiter_link' => 'recruteur', 'weekly_digest' => 'resume_hebdo',
+    ];
+
+    /** @return array<string, array{0: string, 1: int}> */
+    public static function availableEvents(): array
+    {
+        return array_filter(self::EVENTS, fn ($event, $key) => \App\Support\Modules::enabled(self::MODULES[$key] ?? ''), ARRAY_FILTER_USE_BOTH);
+    }
+
     public const WEBHOOK_PATTERN = '#^https://(?:(?:ptb|canary)\.)?discord(?:app)?\.com/api/webhooks/\d+/[\w-]+$#';
 
     /** @return array{webhook: ?string, events: list<string>} */
@@ -66,7 +78,8 @@ class DiscordNotifier
     {
         $settings = $this->settings();
 
-        return $settings['webhook'] !== null && in_array($event, $settings['events'], true);
+        return $settings['webhook'] !== null && in_array($event, $settings['events'], true)
+            && \App\Support\Modules::enabled(self::MODULES[$event] ?? '');
     }
 
     /**

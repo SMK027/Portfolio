@@ -259,7 +259,7 @@ class Article extends Model
      */
     public function seriesArticles(): \Illuminate\Database\Eloquent\Collection
     {
-        if (blank($this->series)) {
+        if (blank($this->series) || \App\Support\Modules::disabled('veille_series')) {
             return new \Illuminate\Database\Eloquent\Collection;
         }
 

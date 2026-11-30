@@ -82,6 +82,19 @@ final class Triggers
         ];
     }
 
+    /** Déclencheur => module dont il dépend (App\Support\Modules) : succès masqués si le module est désactivé. */
+    public const MODULES = [
+        'projects_viewed' => 'projets', 'articles_viewed' => 'veille', 'search_used' => 'recherche', 'palette_opened' => 'recherche',
+        'article_reacted' => 'veille_reactions', 'contact_sent' => 'contact', 'appointment_booked' => 'rendez_vous', 'cv_downloaded' => 'cv',
+        'terminal_opened' => 'terminal', 'terminal_secret_commands' => 'terminal', 'easter_egg_found' => 'easter_eggs', 'easter_eggs_unlocked' => 'easter_eggs',
+        'sandbox_terminal_opened' => 'machine_ssh', 'sandbox_challenges' => 'machine_ssh', 'sandbox_ctf' => 'ctf',
+    ];
+
+    public static function moduleEnabled(string $trigger): bool
+    {
+        return \App\Support\Modules::enabled(self::MODULES[$trigger] ?? '');
+    }
+
     /** Succès des commandes cachées du mode terminal (migration 2026_11_30_000008). */
     public static function terminalDefaults(): array
     {

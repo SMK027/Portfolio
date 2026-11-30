@@ -132,8 +132,18 @@ class Page extends Model
         return static::allOrdered()->filter(fn (Page $page) => $page->isListedFor($user))->values();
     }
 
+    /** Le module de la page est-il actif ? (App\Support\Modules ; sinon la page n'existe plus, même pour un administrateur.) */
+    public function moduleEnabled(): bool
+    {
+        return \App\Support\Modules::pageEnabled($this->key);
+    }
+
     public function isListedFor(?User $user): bool
     {
+        if (! $this->moduleEnabled()) {
+            return false;
+        }
+
         return in_array($this->status, self::LISTED, true) || (bool) $user?->isAdmin();
     }
 
@@ -145,6 +155,10 @@ class Page extends Model
     /** Accès au contenu : publique, non indexée, ou protégée et déverrouillée (administrateurs : toujours). */
     public function isAccessibleBy(?User $user): bool
     {
+        if (! $this->moduleEnabled()) {
+            return false;
+        }
+
         return in_array($this->status, [self::PUBLIC, self::UNLISTED], true)
             || ($this->status === self::PASSWORD && $this->isUnlocked())
             || (bool) $user?->isAdmin();
@@ -153,7 +167,7 @@ class Page extends Model
     /** Publique au sens strict : menu, recherche, plan du site, indexation. */
     public function getIsPublicAttribute(): bool
     {
-        return $this->status === self::PUBLIC;
+        return $this->status === self::PUBLIC && $this->moduleEnabled();
     }
 
     public function statusLabel(): string

@@ -1,5 +1,7 @@
 <?php
 
+// Les tâches d'un module désactivé (App\Support\Modules) sont suspendues : ->when(…).
+
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -19,18 +21,18 @@ Schedule::call(function () {
         $sandbox->sync();
         $sandbox->monitor();
     }
-})->everyMinute()->name('machine-ssh:synchroniser')->withoutOverlapping();
+})->everyMinute()->when(fn () => \App\Support\Modules::enabled('machine_ssh'))->name('machine-ssh:synchroniser')->withoutOverlapping();
 // … sauvegarde automatique, puis réinitialisation planifiée et rotation du mot de passe invité.
-Schedule::call(fn () => app(\App\Services\Sandbox::class)->automaticBackup())->dailyAt('04:15')->name('machine-ssh:sauvegarde');
-Schedule::call(fn () => app(\App\Services\Sandbox::class)->scheduledReset())->dailyAt('04:30')->name('machine-ssh:reinitialisation');
-Schedule::call(fn () => app(\App\Services\Sandbox::class)->rotateGuestPassword())->dailyAt('04:45')->name('machine-ssh:mot-de-passe-invite');
-Schedule::call(fn () => \App\Models\SandboxConnection::prune())->dailyAt('03:45')->name('machine-ssh:purge');
+Schedule::call(fn () => app(\App\Services\Sandbox::class)->automaticBackup())->dailyAt('04:15')->when(fn () => \App\Support\Modules::enabled('machine_ssh'))->name('machine-ssh:sauvegarde');
+Schedule::call(fn () => app(\App\Services\Sandbox::class)->scheduledReset())->dailyAt('04:30')->when(fn () => \App\Support\Modules::enabled('machine_ssh'))->name('machine-ssh:reinitialisation');
+Schedule::call(fn () => app(\App\Services\Sandbox::class)->rotateGuestPassword())->dailyAt('04:45')->when(fn () => \App\Support\Modules::enabled('machine_ssh'))->name('machine-ssh:mot-de-passe-invite');
+Schedule::call(fn () => \App\Models\SandboxConnection::prune())->dailyAt('03:45')->when(fn () => \App\Support\Modules::enabled('machine_ssh'))->name('machine-ssh:purge');
 
 // Rappels des rendez-vous confirmés (la veille et 1 h avant).
-Schedule::call(fn () => app(\App\Services\AppointmentReminders::class)->send())->everyFiveMinutes()->name('rendez-vous:rappels');
+Schedule::call(fn () => app(\App\Services\AppointmentReminders::class)->send())->everyFiveMinutes()->when(fn () => \App\Support\Modules::enabled('rendez_vous'))->name('rendez-vous:rappels');
 
 // Google Agenda : périodes occupées importées (elles bloquent les créneaux de rendez-vous).
-Schedule::call(fn () => app(\App\Services\GoogleCalendar::class)->syncBusy())->everyTenMinutes()->name('rendez-vous:google-agenda');
+Schedule::call(fn () => app(\App\Services\GoogleCalendar::class)->syncBusy())->everyTenMinutes()->when(fn () => \App\Support\Modules::enabled('rendez_vous'))->name('rendez-vous:google-agenda');
 
 // Maintenance : début et fin programmés appliqués (et notifiés) même sans visite.
 Schedule::call(fn () => app(\App\Services\Maintenance::class)->isActive())->everyMinute()->name('maintenance:programmation');
@@ -39,7 +41,7 @@ Schedule::call(fn () => app(\App\Services\Maintenance::class)->isActive())->ever
 Schedule::call(function () {
     $room = app(\App\Services\WaitingRoom::class);
     $room->isEnabled() ? $room->advance() : $room->prune();
-})->everyMinute()->name('file-attente:avancer');
+})->everyMinute()->when(fn () => \App\Support\Modules::enabled('file_attente'))->name('file-attente:avancer');
 
 // Comptes du personnel arrivés à leur date de désactivation programmée.
 // Battement du planificateur, contrôlé par la page de diagnostic.
@@ -92,10 +94,10 @@ Artisan::command('portfolio:env-check {--production : Appliquer les règles de p
 })->purpose('Compare la configuration (.env et environnement) avec .env.example');
 
 // Activité GitHub affichée sur l'accueil (lue uniquement depuis le cache).
-Schedule::call(fn () => app(\App\Services\GithubProfile::class)->refresh())->hourly()->name('github:profil');
+Schedule::call(fn () => app(\App\Services\GithubProfile::class)->refresh())->hourly()->when(fn () => \App\Support\Modules::enabled('github'))->name('github:profil');
 
 // Page de statut publique : état des composants enregistré toutes les 5 minutes.
-Schedule::call(fn () => app(\App\Services\StatusPage::class)->record())->everyFiveMinutes()->name('statut:controle')->withoutOverlapping();
+Schedule::call(fn () => app(\App\Services\StatusPage::class)->record())->everyFiveMinutes()->when(fn () => \App\Support\Modules::enabled('statut'))->name('statut:controle')->withoutOverlapping();
 
 // Résumé hebdomadaire (e-mail aux administrateurs et Discord), le lundi matin.
-Schedule::call(fn () => app(\App\Services\WeeklyDigest::class)->send())->weeklyOn(1, '08:00')->name('resume:hebdomadaire');
+Schedule::call(fn () => app(\App\Services\WeeklyDigest::class)->send())->weeklyOn(1, '08:00')->when(fn () => \App\Support\Modules::enabled('resume_hebdo'))->name('resume:hebdomadaire');

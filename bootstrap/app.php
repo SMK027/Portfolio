@@ -46,7 +46,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->encryptCookies(except: ['cookie_consent']);
 
         // Langue (/en/… en anglais) : avant tout middleware qui lit le nom de la route.
-        $middleware->web(prepend: [\App\Http\Middleware\SetLocaleFromUrl::class]);
+        $middleware->web(prepend: [\App\Http\Middleware\SetLocaleFromUrl::class, \App\Http\Middleware\EnsureModuleEnabled::class]);
 
         $middleware->web(append: [
             \App\Http\Middleware\EnsureBotTokenIsValid::class,

@@ -1,5 +1,6 @@
 @props(['model', 'prefix' => 'translations', 'title' => 'Version anglaise'])
 {{-- Traduction anglaise des champs du modèle (HasTranslations). Champ vide : le texte français est affiché. --}}
+@module('anglais')
 @php
     $fields = $model::translatableFields();
     $labels = [
@@ -31,3 +32,4 @@
         @endforeach
     </div>
 </details>
+@endmodule

@@ -37,6 +37,9 @@ class GithubRepositories
     /** Données en cache ; récupérées si absentes (délai court, échec silencieux). */
     public function find(string $url): ?array
     {
+        if (\App\Support\Modules::disabled('github')) {
+            return null;
+        }
         $slug = self::slug($url);
         if (! $slug) {
             return null;

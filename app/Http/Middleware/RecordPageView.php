@@ -146,6 +146,7 @@ class RecordPageView
     protected function isEligible(Request $request): bool
     {
         return $request->isMethod('GET')
+            && \App\Support\Modules::enabled('statistiques')
             && in_array($request->route()?->getName(), self::ROUTES, true)
             && ! $request->user()
             && ! $request->header('X-Livewire') && ! $request->ajax() && ! $request->wantsJson()

@@ -88,6 +88,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // @module('cle') … @endmodule : contenu affiché seulement si le module est actif (App\Support\Modules).
+        \Illuminate\Support\Facades\Blade::if('module', fn (string $key) => \App\Support\Modules::enabled($key));
+
         Carbon::setLocale(config('app.locale'));
 
         // Comptes : super-admins ; bots autorisés, pour les seuls comptes contributeurs.

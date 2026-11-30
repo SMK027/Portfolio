@@ -15,7 +15,7 @@ class PageController extends Controller
 {
     public function index(): View
     {
-        return view('admin.pages.index', ['pages' => Page::ordered()->get()]);
+        return view('admin.pages.index', ['pages' => Page::ordered()->get()->filter->moduleEnabled()->values()]);
     }
 
     public function update(Request $request): RedirectResponse

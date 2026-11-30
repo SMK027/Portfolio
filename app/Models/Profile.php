@@ -105,7 +105,8 @@ class Profile extends Model
 
     public function cvAvailable(): bool
     {
-        return $this->cv_path && $this->cvAccess() !== self::CV_PRIVATE && Storage::disk('local')->exists($this->cv_path);
+        return \App\Support\Modules::enabled('cv')
+            && $this->cv_path && $this->cvAccess() !== self::CV_PRIVATE && Storage::disk('local')->exists($this->cv_path);
     }
 
     public function cvAccess(): string

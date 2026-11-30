@@ -139,7 +139,8 @@ class WaitingRoom
 
     public function mode(): string
     {
-        return $this->settings()['mode'];
+        // Module « File d'attente » désactivé : jamais de file, quel que soit le réglage.
+        return \App\Support\Modules::enabled('file_attente') ? $this->settings()['mode'] : 'off';
     }
 
     public function isEnabled(): bool

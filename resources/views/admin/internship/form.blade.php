@@ -10,7 +10,7 @@
 <x-app-layout>
     <x-slot name="title">{{ $editing ? 'Modifier le contact' : 'Nouveau contact' }}</x-slot>
     <x-slot name="header">{{ $editing ? 'Modifier le contact' : 'Nouveau contact' }}</x-slot>
-    @if ($editing && auth()->user()->can('panel', 'internship.create'))
+    @if ($editing && auth()->user()->can('panel', 'internship.create') && \App\Support\Modules::enabled('recruteur'))
         <x-slot name="actions">
             <a href="{{ route('admin.recruiter-links.create', ['contact' => $contact->id]) }}" class="btn-secondary"><x-icon name="link" class="h-4 w-4" /> Créer un lien recruteur</a>
         </x-slot>

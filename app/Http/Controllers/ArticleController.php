@@ -57,7 +57,7 @@ class ArticleController extends Controller
         return view('public.articles.show', [
             'page'    => $request->attributes->get('page'),
             'article' => $article,
-            'reactions' => $article->isPublished()
+            'reactions' => $article->isPublished() && \App\Support\Modules::enabled('veille_reactions')
                 ? \App\Models\ArticleReaction::summaryFor($article, \App\Models\ArticleReaction::visitorFor($request))
                 : null,
             'related' => $this->related($article),

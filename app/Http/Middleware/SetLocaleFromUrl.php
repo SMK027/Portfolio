@@ -52,7 +52,7 @@ class SetLocaleFromUrl
     {
         $route = $request->route();
         $name = $route?->getName();
-        if (! $name || ! app('router')->has('en.'.$name)) {
+        if (! $name || ! app('router')->has('en.'.$name) || \App\Support\Modules::disabled('anglais')) {
             return null;
         }
 

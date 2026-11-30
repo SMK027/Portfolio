@@ -12,6 +12,7 @@ class QualityAuditController extends Controller
 {
     public function store(Request $request): JsonResponse
     {
+        abort_if(\App\Support\Modules::disabled('audits'), 404);
         $data = $request->validate([
             'run_id'                    => ['required', 'string', 'max:64'],
             'commit'                    => ['nullable', 'string', 'max:40'],

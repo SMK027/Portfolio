@@ -43,9 +43,9 @@ class SitemapController extends Controller
         foreach ($urls as $url) {
             $fr = $url['loc'];
             $en = $english($fr);
-            $alternates = '<xhtml:link rel="alternate" hreflang="fr" href="'.e($fr).'"/><xhtml:link rel="alternate" hreflang="en" href="'.e($en).'"/>';
+            $alternates = \App\Support\Modules::disabled('anglais') ? '' : '<xhtml:link rel="alternate" hreflang="fr" href="'.e($fr).'"/><xhtml:link rel="alternate" hreflang="en" href="'.e($en).'"/>';
             $lastmod = $url['lastmod'] ? '<lastmod>'.$url['lastmod']->toAtomString().'</lastmod>' : '';
-            foreach ([$fr, $en] as $loc) {
+            foreach (\App\Support\Modules::enabled('anglais') ? [$fr, $en] : [$fr] as $loc) {
                 $xml .= '  <url><loc>'.e($loc).'</loc>'.$lastmod.$alternates."</url>\n";
             }
         }

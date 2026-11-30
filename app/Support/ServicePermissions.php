@@ -85,6 +85,9 @@ final class ServicePermissions
             'seo.write' => 'Modifier le référencement (indexation par les moteurs)',
         ],
         'Mode terminal' => self::CRUD['terminal'],
+        'Modules' => [
+            'modules.manage' => 'Activer et désactiver les modules du portfolio',
+        ],
         'Audits qualité' => [
             'audits.write' => 'Envoyer les résultats des audits Lighthouse et axe (intégration continue)',
         ],

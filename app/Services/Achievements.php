@@ -105,7 +105,7 @@ class Achievements
      */
     public function record(string $trigger, ?string $value = null, int $amount = 1): array
     {
-        if (! isset(Triggers::ALL[$trigger]) || ! $this->eligible()) {
+        if (! isset(Triggers::ALL[$trigger]) || ! Triggers::moduleEnabled($trigger) || ! $this->eligible()) {
             return [];
         }
 
@@ -189,7 +189,8 @@ class Achievements
         $unlocks = $visitor ? $visitor->unlocks()->pluck('unlocked_at', 'achievement_id') : collect();
         $visitors = max(1, AchievementVisitor::count());
 
-        return Achievement::active()->ordered()->withCount('unlocks')->get()->map(fn (Achievement $a) => [
+        return Achievement::active()->ordered()->withCount('unlocks')->get()
+            ->filter(fn (Achievement $a) => Triggers::moduleEnabled($a->trigger))->values()->map(fn (Achievement $a) => [
             'achievement' => $a,
             'unlocked_at' => isset($unlocks[$a->id]) ? \Illuminate\Support\Carbon::parse($unlocks[$a->id]) : null,
             'current'     => min($a->threshold, $visitor?->progressOf($a->trigger) ?? 0),

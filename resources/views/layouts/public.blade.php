@@ -54,11 +54,11 @@
         <meta name="twitter:image" content="{{ url($image) }}">
     @endif
     <link rel="canonical" href="{{ $canonical }}">
-    @if (\App\Models\Page::isKeyAccessibleBy('veille', auth()->user()))<link rel="alternate" type="application/atom+xml" title="{{ __('Veille') }} — {{ $siteName }}" href="{{ route('articles.feed') }}">@endif
+    @if (\App\Support\Modules::enabled('veille_rss') && \App\Models\Page::isKeyAccessibleBy('veille', auth()->user()))<link rel="alternate" type="application/atom+xml" title="{{ __('Veille') }} — {{ $siteName }}" href="{{ route('articles.feed') }}">@endif
     {{-- Application installable --}}
-    <link rel="manifest" href="{{ route('pwa.manifest') }}">
+    @module('pwa')<link rel="manifest" href="{{ route('pwa.manifest') }}">@endmodule
     <meta name="theme-color" content="#4f46e5">
-    <link rel="apple-touch-icon" href="{{ route('pwa.icon', ['size' => 192]) }}">
+    @module('pwa')<link rel="apple-touch-icon" href="{{ route('pwa.icon', ['size' => 192]) }}">@endmodule
     @if (! $indexable || ($page && ! $page->is_public))<meta name="robots" content="noindex, nofollow">@endif
 
     {{-- Polices chargées sans bloquer l'affichage (font-display: swap) --}}
@@ -71,7 +71,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @stack('head')
 </head>
-<body class="flex min-h-full flex-col bg-slate-50 font-sans text-slate-800 antialiased" data-terminal-url="{{ route('terminal') }}" @if ($achievementsEnabled) data-achievements-url="{{ route('achievements.event') }}" @endif @guest data-service-worker="{{ asset('sw.js') }}" @endguest
+<body class="flex min-h-full flex-col bg-slate-50 font-sans text-slate-800 antialiased" @module('terminal') data-terminal-url="{{ route('terminal') }}" @endmodule @if ($achievementsEnabled) data-achievements-url="{{ route('achievements.event') }}" @endif @if (auth()->guest() && \App\Support\Modules::enabled('pwa')) data-service-worker="{{ asset('sw.js') }}" @endif
       @if ($pageViewId = request()->attributes->get('page_view_uuid')) data-page-view="{{ $pageViewId }}" data-page-view-url="{{ route('stats.duration') }}" @endif>
     <a href="#contenu" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:shadow">{{ __('Aller au contenu') }}</a>
 
@@ -215,9 +215,11 @@
                 </div>
             </div>
             {{-- Recherche globale (Ctrl+K ou /) --}}
+            @module('recherche')
             <button type="button" @click="$dispatch('open-search')" class="inline-flex items-center gap-2 rounded-lg p-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900" aria-label="{{ __('Rechercher (Ctrl+K)') }}" title="{{ __('Rechercher (Ctrl+K)') }}">
                 <x-icon name="search" class="h-5 w-5" />
             </button>
+            @endmodule
             <button type="button" @click="open = !open" class="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
                     :aria-expanded="open.toString()" aria-controls="menu-mobile" aria-label="{{ __('Ouvrir le menu') }}">
                 <x-icon name="menu" class="h-6 w-6" x-show="!open" />
@@ -245,7 +247,9 @@
         </div>
     </header>
 
-    @include('partials.search-palette')
+    @module('recherche')
+        @include('partials.search-palette')
+    @endmodule
 
     <x-announcements :announcements="$announcements" />
 
@@ -269,8 +273,8 @@
                 @if ($achievementsEnabled)
                     <a href="{{ route('achievements.index') }}" class="inline-flex items-center gap-1 hover:text-slate-600"><x-icon name="trophy" class="h-3.5 w-3.5" /> {{ __('Succès') }}</a>
                 @endif
-                <a href="{{ route('status') }}" class="inline-flex items-center gap-1 hover:text-slate-600"><span class="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true"></span> {{ __('Statut') }}</a>
-                <a href="{{ route('terminal') }}" class="font-mono hover:text-slate-600" title="{{ __('Mode terminal (touche ² ou `)') }}">&gt;_ terminal</a>
+                @module('statut')<a href="{{ route('status') }}" class="inline-flex items-center gap-1 hover:text-slate-600"><span class="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true"></span> {{ __('Statut') }}</a>@endmodule
+                @module('terminal')<a href="{{ route('terminal') }}" class="font-mono hover:text-slate-600" title="{{ __('Mode terminal (touche ² ou `)') }}">&gt;_ terminal</a>@endmodule
                 <button type="button" class="hover:text-slate-600" @click="$dispatch('cookie-consent-open')" x-data>{{ __('Gérer les cookies') }}</button>
                 {{-- Masqué quand l'adresse de connexion est personnalisée (App\Services\LoginPath) --}}
                 @if (auth()->guest() && ! \App\Services\LoginPath::isCustom())
@@ -280,7 +284,9 @@
         </div>
     </footer>
 
-    <x-cookie-banner />
+    @module('statistiques')
+        <x-cookie-banner />
+    @endmodule
 
     {{-- Déclencheurs de la page d'easter eggs (combinaisons transmises sous forme d'empreinte) --}}
     @if ($easterEggTriggers)

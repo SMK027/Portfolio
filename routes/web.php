@@ -229,6 +229,8 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
     Route::delete('/projets/{project}/fichiers/{file}', [Admin\ProjectController::class, 'destroyFile'])
         ->scopeBindings()->middleware($panel('projects.write'))->name('projets.files.destroy');
 
+    Route::get('/modules', [Admin\ModuleController::class, 'edit'])->middleware($panel('modules.manage'))->name('modules.edit');
+    Route::put('/modules', [Admin\ModuleController::class, 'update'])->middleware($panel('modules.manage'))->name('modules.update');
     Route::put('/mode-terminal/integrees', [Admin\TerminalCommandController::class, 'updateBuiltins'])->middleware($panel('terminal.write'))->name('terminal-commands.builtins');
     $crud('mode-terminal', Admin\TerminalCommandController::class, 'terminal', ['mode-terminal' => 'command'])->names('terminal-commands');
     $crud('annonces', Admin\AnnouncementController::class, 'announcements', ['annonces' => 'announcement']);

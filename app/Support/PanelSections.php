@@ -39,6 +39,7 @@ final class PanelSections
             ['admin.annonces.index', 'Annonces', 'megaphone', 'admin.annonces.*', 'announcements.read|announcements.write|announcements.delete'],
         ],
         'Site' => [
+            ['admin.modules.edit', 'Modules', 'squares', 'admin.modules.*', 'modules.manage'],
             ['admin.pages.index', 'Pages & visibilité', 'eye', 'admin.pages.*', 'pages.read|pages.write'],
             ['admin.seo.edit', 'Référencement', 'globe', 'admin.seo.*', 'seo.read|seo.write'],
             ['admin.quality-audits', 'Audits qualité', 'sparkles', 'admin.quality-audits', 'seo.read|seo.write'],
@@ -59,7 +60,7 @@ final class PanelSections
     public static function for(User $user): array
     {
         return array_filter(array_map(
-            fn (array $items) => array_values(array_filter($items, fn (array $item) => $user->canUsePanel($item[4]))),
+            fn (array $items) => array_values(array_filter($items, fn (array $item) => $user->canUsePanel($item[4]) && Modules::enabled(Modules::forRoute($item[0]) ?? ''))),
             self::GROUPS
         ));
     }
