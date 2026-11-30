@@ -21,6 +21,7 @@ class DiscordNotifier
     public const EVENTS = [
         'contact'        => ['Nouveau message de contact', 0x6366F1],
         'appointment'    => ['Nouvelle demande de rendez-vous', 0x0EA5E9],
+        'recruiter_link' => ['Lien recruteur ouvert ou CV téléchargé depuis ce lien', 0x14B8A6],
         'cv_download'    => ['CV téléchargé avec un code d\'accès', 0x10B981],
         'recommendation' => ['Nouvelle recommandation à modérer', 0xF59E0B],
         'easter_egg'     => ['Page d\'easter eggs découverte ou élément déverrouillé', 0xEC4899],

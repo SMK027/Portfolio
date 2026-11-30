@@ -40,7 +40,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Après la session et l'authentification, pour laisser passer les administrateurs.
         // Durée de lecture envoyée par navigator.sendBeacon (sans jeton CSRF ; donnée sans effet de bord).
-        $middleware->validateCsrfTokens(except: ['stats/duree']);
+        $middleware->validateCsrfTokens(except: ['stats/duree', 'r/*/duree']);
 
         // Choix du bandeau de cookies, écrit en JavaScript : non chiffré pour rester lisible côté serveur.
         $middleware->encryptCookies(except: ['cookie_consent']);

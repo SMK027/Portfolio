@@ -10,6 +10,11 @@
 <x-app-layout>
     <x-slot name="title">{{ $editing ? 'Modifier le contact' : 'Nouveau contact' }}</x-slot>
     <x-slot name="header">{{ $editing ? 'Modifier le contact' : 'Nouveau contact' }}</x-slot>
+    @if ($editing && auth()->user()->can('panel', 'internship.create'))
+        <x-slot name="actions">
+            <a href="{{ route('admin.recruiter-links.create', ['contact' => $contact->id]) }}" class="btn-secondary"><x-icon name="link" class="h-4 w-4" /> Créer un lien recruteur</a>
+        </x-slot>
+    @endif
 
     <form method="POST" action="{{ $editing ? route('admin.internship.update', $contact) : route('admin.internship.store') }}" class="space-y-6"
           x-data="{

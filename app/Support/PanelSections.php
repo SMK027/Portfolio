@@ -16,6 +16,7 @@ final class PanelSections
         'Suivi' => [
             ['admin.statistics', 'Statistiques', 'squares', 'admin.statistics', 'stats.read'],
             ['admin.internship.index', 'Recherche de stage', 'briefcase', 'admin.internship.*', 'internship.read'],
+            ['admin.recruiter-links.index', 'Liens recruteur', 'link', 'admin.recruiter-links.*', 'internship.read'],
         ],
         'Parcours' => [
             ['admin.profile.edit', 'Présentation', 'user', 'admin.profile.*', 'profile.read|profile.write'],

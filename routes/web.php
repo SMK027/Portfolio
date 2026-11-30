@@ -30,6 +30,12 @@ Route::middleware('throttle:60,1')->prefix('og')->name('og.')->group(function ()
 // Page de statut publique (hors maintenance et file d'attente).
 Route::get('/statut', [\App\Http\Controllers\StatusController::class, 'show'])->name('status');
 Route::get('/statut.json', [\App\Http\Controllers\StatusController::class, 'json'])->middleware('throttle:60,1')->name('status.json');
+// Liens recruteur : page de synthèse personnalisée et suivie (lien secret, jamais indexée).
+Route::prefix('r/{token}')->where(['token' => '[A-Za-z0-9]{40}'])->name('recruiter.')->middleware('throttle:60,1')->group(function () {
+    Route::get('/', [\App\Http\Controllers\RecruiterController::class, 'show'])->name('show');
+    Route::post('/duree', [\App\Http\Controllers\RecruiterController::class, 'duration'])->name('duration');
+    Route::get('/cv', [\App\Http\Controllers\RecruiterController::class, 'cv'])->name('cv');
+});
 Route::get('/robots.txt', RobotsController::class)->name('robots');
 Route::get('/sitemap.xml', SitemapController::class)->name('sitemap');
 // File d'attente : rang du visiteur, interrogé par la page d'attente.
@@ -332,6 +338,17 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
 
     // Suivi de la recherche de stage : une habilitation par action, pour les contacts et les remarques.
     // La consultation (internship.read) ouvre la liste ; les autres habilitations s'y ajoutent.
+    // Liens recruteur (page de synthèse suivie)
+    Route::prefix('liens-recruteur')->name('recruiter-links.')->controller(Admin\RecruiterLinkController::class)->group(function () use ($panel) {
+        Route::get('/', 'index')->middleware($panel('internship.read'))->name('index');
+        Route::get('/nouveau', 'create')->middleware($panel('internship.create'))->name('create');
+        Route::post('/', 'store')->middleware($panel('internship.create'))->name('store');
+        Route::get('/{link}', 'show')->middleware($panel('internship.read'))->name('show');
+        Route::get('/{link}/modifier', 'edit')->middleware($panel('internship.update'))->name('edit');
+        Route::put('/{link}', 'update')->middleware($panel('internship.update'))->name('update');
+        Route::delete('/{link}', 'destroy')->middleware($panel('internship.delete'))->name('destroy');
+    });
+
     Route::prefix('recherche-stage')->name('internship.')->controller(Admin\InternshipSearchController::class)->group(function () use ($panel) {
         Route::get('/', 'index')->middleware($panel('internship.read'))->name('index');
         Route::get('/export/{format}', 'export')->whereIn('format', ['pdf', 'excel'])->middleware($panel('internship.read'))->name('export');
