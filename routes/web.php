@@ -27,6 +27,9 @@ Route::middleware('throttle:60,1')->prefix('og')->name('og.')->group(function ()
     Route::get('/projet/{project}.png', [\App\Http\Controllers\OgImageController::class, 'project'])->name('project');
     Route::get('/page/{key}.png', [\App\Http\Controllers\OgImageController::class, 'page'])->where('key', '[a-z0-9-]+')->name('page');
 });
+// Page de statut publique (hors maintenance et file d'attente).
+Route::get('/statut', [\App\Http\Controllers\StatusController::class, 'show'])->name('status');
+Route::get('/statut.json', [\App\Http\Controllers\StatusController::class, 'json'])->middleware('throttle:60,1')->name('status.json');
 Route::get('/robots.txt', RobotsController::class)->name('robots');
 Route::get('/sitemap.xml', SitemapController::class)->name('sitemap');
 // File d'attente : rang du visiteur, interrogé par la page d'attente.

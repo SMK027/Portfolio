@@ -18,7 +18,7 @@ class HandleWaitingRoom
     /** Toujours accessibles : connexion, fichiers techniques et suivi de la file. */
     protected const ALLOWED_PATHS = [
         'double-authentification', 'double-authentification/*', 'logout', 'forgot-password', 'reset-password', 'reset-password/*',
-        'admin', 'admin/*', 'dashboard', 'profile', 'profile/*', 'supervision', 'robots.txt', 'sitemap.xml', 'up',
+        'admin', 'admin/*', 'dashboard', 'profile', 'profile/*', 'supervision', 'robots.txt', 'sitemap.xml', 'up', 'statut',
         'file-attente/*', 'rendez-vous/annuler/*',
     ];
 

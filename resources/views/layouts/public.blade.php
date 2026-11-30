@@ -224,6 +224,7 @@
                 @if ($achievementsEnabled)
                     <a href="{{ route('achievements.index') }}" class="inline-flex items-center gap-1 hover:text-slate-600"><x-icon name="trophy" class="h-3.5 w-3.5" /> Succès</a>
                 @endif
+                <a href="{{ route('status') }}" class="inline-flex items-center gap-1 hover:text-slate-600"><span class="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true"></span> {{ __('Statut') }}</a>
                 <a href="{{ route('terminal') }}" class="font-mono hover:text-slate-600" title="Mode terminal (touche ² ou `)">&gt;_ terminal</a>
                 <button type="button" class="hover:text-slate-600" @click="$dispatch('cookie-consent-open')" x-data>Gérer les cookies</button>
                 {{-- Masqué quand l'adresse de connexion est personnalisée (App\Services\LoginPath) --}}

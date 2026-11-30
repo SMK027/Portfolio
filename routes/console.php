@@ -93,3 +93,6 @@ Artisan::command('portfolio:env-check {--production : Appliquer les règles de p
 
 // Activité GitHub affichée sur l'accueil (lue uniquement depuis le cache).
 Schedule::call(fn () => app(\App\Services\GithubProfile::class)->refresh())->hourly()->name('github:profil');
+
+// Page de statut publique : état des composants enregistré toutes les 5 minutes.
+Schedule::call(fn () => app(\App\Services\StatusPage::class)->record())->everyFiveMinutes()->name('statut:controle')->withoutOverlapping();
