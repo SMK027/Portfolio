@@ -98,7 +98,7 @@ class InternshipSearchExport
      */
     public function summary(Collection $contacts): array
     {
-        $answered = $contacts->whereIn('status', InternshipContact::CLOSED)->count();
+        $answered = $contacts->whereIn('status', InternshipContact::ANSWERED)->count();
 
         return [
             'Entreprises contactées' => $contacts->count(),

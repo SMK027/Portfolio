@@ -48,7 +48,7 @@
                 <dd class="mt-1 text-2xl font-bold text-emerald-600">{{ $stats['accepted'] }}</dd>
             </div>
             <div>
-                <dt class="text-xs font-medium text-slate-500" title="« Sans réponse » compte comme un refus">Taux de réponse</dt>
+                <dt class="text-xs font-medium text-slate-500" title="Part des contacts ayant répondu : « Sans réponse » fait baisser le taux">Taux de réponse</dt>
                 <dd class="mt-1 text-2xl font-bold text-slate-900">{{ $stats['responses'] }} <span class="text-base font-semibold text-slate-400">%</span></dd>
             </div>
         </dl>

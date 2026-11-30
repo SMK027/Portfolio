@@ -64,6 +64,9 @@ class InternshipContact extends Model
     /** Résultats définitifs (réponse obtenue ou considérée comme telle). */
     public const CLOSED = ['accepted', ...self::REFUSALS];
 
+    /** Réponses effectivement reçues (base du taux de réponse) : « Sans réponse » en est exclu. */
+    public const ANSWERED = ['accepted', 'refused'];
+
     /** Résultats pour lesquels une relance prévue a un sens. */
     public const AWAITING = ['pending', 'processing'];
 

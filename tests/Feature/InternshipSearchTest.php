@@ -307,7 +307,7 @@ class InternshipSearchTest extends TestCase
         $summary = app(\App\Services\InternshipSearchExport::class)->summary(InternshipContact::all());
         $this->assertSame(2, $summary['Refusées']);
         $this->assertSame(1, $summary['Réponses attendues']);
-        $this->assertSame('75 %', $summary['Taux de réponse']);
+        $this->assertSame('50 %', $summary['Taux de réponse']); // « Sans réponse » n'est pas une réponse
 
         $this->get(route('admin.internship.index', ['statut' => 'no_response']))->assertOk()->assertSee('Delta')->assertDontSee('Gamma');
     }
