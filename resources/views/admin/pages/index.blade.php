@@ -28,6 +28,13 @@
                     <label class="form-label" for="page-{{ $page->id }}-intro">Introduction</label>
                     <textarea id="page-{{ $page->id }}-intro" name="pages[{{ $page->id }}][intro]" rows="2" maxlength="500" class="form-input">{{ old("pages.$page->id.intro", $page->intro) }}</textarea>
                 </div>
+                <details class="sm:col-span-full">
+                    <summary class="cursor-pointer text-sm font-medium text-slate-600">🇬🇧 Version anglaise</summary>
+                    <div class="mt-2 grid gap-3 sm:grid-cols-2">
+                        <input type="text" name="pages[{{ $page->id }}][en_title]" value="{{ old("pages.$page->id.en_title", $page->translation('title')) }}" maxlength="100" lang="en" placeholder="Title" aria-label="Titre (anglais)" class="form-input">
+                        <textarea name="pages[{{ $page->id }}][en_intro]" rows="2" maxlength="500" lang="en" placeholder="Introduction" aria-label="Introduction (anglais)" class="form-input">{{ old("pages.$page->id.en_intro", $page->translation('intro')) }}</textarea>
+                    </div>
+                </details>
                 <div>
                     <label class="form-label" for="page-{{ $page->id }}-position">Ordre</label>
                     <input id="page-{{ $page->id }}-position" type="number" min="0" max="999" name="pages[{{ $page->id }}][position]" value="{{ old("pages.$page->id.position", $page->position) }}" class="form-input">

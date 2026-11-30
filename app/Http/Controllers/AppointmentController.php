@@ -40,7 +40,7 @@ class AppointmentController extends Controller
     {
         // Champ piège rempli : robot, demande ignorée sans le lui signaler.
         if ($request->filled('website')) {
-            return redirect()->route('appointments.show')->with('success', 'Demande envoyée.');
+            return redirect()->route('appointments.show')->with('success', __('Demande envoyée.'));
         }
 
         $settings = AppointmentSettings::current();
@@ -53,12 +53,12 @@ class AppointmentController extends Controller
             'message' => ['nullable', 'string', 'max:2000'],
             'consent' => ['accepted'],
         ], [
-            'slot.required'    => 'Choisissez un créneau.',
+            'slot.required'    => __('Choisissez un créneau.'),
             'consent.accepted' => 'Vous devez accepter l\'utilisation de vos coordonnées pour organiser le rendez-vous.',
         ], ['name' => 'nom', 'phone' => 'téléphone', 'topic' => 'sujet']);
 
         if (! $recaptcha->verify($request->input('recaptcha_token'), 'appointment', $request->ip())) {
-            throw ValidationException::withMessages(['recaptcha' => 'La vérification anti-robot a échoué. Rechargez la page et réessayez.']);
+            throw ValidationException::withMessages(['recaptcha' => __('La vérification anti-robot a échoué. Rechargez la page et réessayez.')]);
         }
 
         $start = CarbonImmutable::createFromFormat('Y-m-d H:i', $data['slot']);
@@ -68,7 +68,7 @@ class AppointmentController extends Controller
         $appointment = DB::transaction(function () use ($data, $start, $end, $slots, $request) {
             Appointment::holding()->overlapping($start, $end)->lockForUpdate()->get();
             if (! $slots->isAvailable($start)) {
-                throw ValidationException::withMessages(['slot' => 'Ce créneau vient d\'être réservé ou n\'est plus disponible : choisissez-en un autre.']);
+                throw ValidationException::withMessages(['slot' => __('Ce créneau vient d\'être réservé ou n\'est plus disponible : choisissez-en un autre.')]);
             }
 
             return Appointment::create([
@@ -121,7 +121,7 @@ class AppointmentController extends Controller
         DB::transaction(function () use ($appointment, $start, $end, $slots) {
             Appointment::holding()->overlapping($start, $end)->lockForUpdate()->get();
             if (! $slots->isAvailable($start)) {
-                throw ValidationException::withMessages(['slot' => 'Ce créneau vient d\'être réservé ou n\'est plus disponible : choisissez-en un autre.']);
+                throw ValidationException::withMessages(['slot' => __('Ce créneau vient d\'être réservé ou n\'est plus disponible : choisissez-en un autre.')]);
             }
 
             $appointment->forceFill([
@@ -138,7 +138,7 @@ class AppointmentController extends Controller
         ], route('admin.appointments.index'));
 
         return redirect()->route('appointments.cancel', $token)
-            ->with('success', 'Rendez-vous déplacé au '.$start->translatedFormat('l j F à H:i').' : il doit être confirmé de nouveau, vous recevrez un e-mail.');
+            ->with('success', __('Rendez-vous déplacé au :date : il doit être confirmé de nouveau, vous recevrez un e-mail.', ['date' => $start->translatedFormat(__('l j F à H:i'))]));
     }
 
     public function cancel(string $token): RedirectResponse

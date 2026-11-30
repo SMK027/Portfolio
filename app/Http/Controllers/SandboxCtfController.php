@@ -84,11 +84,11 @@ class SandboxCtfController extends Controller
 
             return [
                 'number'    => $number,
-                'title'     => $title,
+                'title'     => __($title),
                 'points'    => $points,
                 'available' => $row?->solved_at ? $row->points : SandboxCtf::points($number, $used),
                 'solved'    => (bool) $row?->solved_at,
-                'hints'     => array_slice($hints, 0, $used),
+                'hints'     => array_map(fn ($hint) => __($hint), array_slice($hints, 0, $used)),
                 'hintsLeft' => count($hints) - $used,
             ];
         })->values();

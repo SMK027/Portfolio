@@ -7,11 +7,12 @@ use App\Http\Controllers\Controller;
 use App\Models\Hobby;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use App\Http\Controllers\Admin\Concerns\HandlesTranslations;
 use Illuminate\View\View;
 
 class HobbyController extends Controller
 {
-    use HandlesUploads;
+    use HandlesUploads, HandlesTranslations;
 
     public function index(): View
     {
@@ -27,6 +28,7 @@ class HobbyController extends Controller
     {
         $hobby = new Hobby;
         $hobby->fill($this->validated($request, $hobby))->save();
+        $this->syncTranslations($request, $hobby);
 
         return redirect()->route('admin.loisirs.index')->with('success', 'Loisir ajouté.');
     }
@@ -39,6 +41,7 @@ class HobbyController extends Controller
     public function update(Request $request, Hobby $hobby): RedirectResponse
     {
         $hobby->update($this->validated($request, $hobby));
+        $this->syncTranslations($request, $hobby);
 
         return redirect()->route('admin.loisirs.index')->with('success', 'Loisir mis à jour.');
     }

@@ -64,6 +64,6 @@ class RecommendationController extends Controller
         );
 
         return redirect()->route('recommendations.invite', $token)
-            ->with('success', 'Merci ! Votre recommandation a bien été envoyée. Elle sera publiée après relecture.');
+            ->with('success', __('Merci ! Votre recommandation a bien été envoyée. Elle sera publiée après relecture.'));
     }
 }

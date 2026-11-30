@@ -11,7 +11,11 @@ use Illuminate\Database\Eloquent\Model;
 #[Fillable(['title', 'institution', 'location', 'start_date', 'end_date', 'description', 'position'])]
 class Education extends Model
 {
-    use Auditable, HasDatePrecision;
+    use Auditable, HasDatePrecision, \App\Models\Concerns\HasTranslations;
+
+    /** Champs traduits en anglais (voir HasTranslations). */
+    protected const TRANSLATABLE = ['title' => 'text', 'description' => 'textarea'];
+
 
     protected $table = 'educations';
 

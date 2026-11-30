@@ -13,7 +13,11 @@ use Illuminate\Support\Facades\Storage;
 #[Fillable(['name', 'description', 'background_path', 'position'])]
 class Theme extends Model
 {
-    use Auditable, HasUniqueSlug;
+    use Auditable, HasUniqueSlug, \App\Models\Concerns\HasTranslations;
+
+    /** Champs traduits en anglais (voir HasTranslations). */
+    protected const TRANSLATABLE = ['name' => 'text', 'description' => 'textarea'];
+
 
     protected function slugSource(): string
     {

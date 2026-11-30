@@ -13,10 +13,10 @@
                             <div class="flex flex-wrap items-center gap-2 text-sm">
                                 <span class="inline-flex items-center gap-1 font-medium text-primary-700">
                                     <x-icon name="calendar" class="h-4 w-4" />
-                                    {{ $education->formatDate($education->start_date) }} — {{ $education->formatDate($education->end_date) ?? 'aujourd\'hui' }}
+                                    {{ $education->formatDate($education->start_date) }} — {{ $education->formatDate($education->end_date) ?? __('aujourd\'hui') }}
                                 </span>
                                 @if ($education->isOngoing())
-                                    <span class="badge-green">En cours</span>
+                                    <span class="badge-green">{{ __('En cours') }}</span>
                                 @endif
                             </div>
                             <h2 class="mt-2 font-display text-xl font-semibold text-slate-900">{{ $education->title }}</h2>

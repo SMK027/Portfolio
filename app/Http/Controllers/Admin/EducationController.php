@@ -7,11 +7,12 @@ use App\Http\Controllers\Controller;
 use App\Models\Education;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use App\Http\Controllers\Admin\Concerns\HandlesTranslations;
 use Illuminate\View\View;
 
 class EducationController extends Controller
 {
-    use ValidatesPreciseDates;
+    use ValidatesPreciseDates, HandlesTranslations;
 
     public function index(): View
     {
@@ -25,7 +26,7 @@ class EducationController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        Education::create($this->validated($request));
+        $this->syncTranslations($request, Education::create($this->validated($request)));
 
         return redirect()->route('admin.formations.index')->with('success', 'Formation ajoutée.');
     }
@@ -38,6 +39,7 @@ class EducationController extends Controller
     public function update(Request $request, Education $education): RedirectResponse
     {
         $education->update($this->validated($request));
+        $this->syncTranslations($request, $education);
 
         return redirect()->route('admin.formations.index')->with('success', 'Formation mise à jour.');
     }

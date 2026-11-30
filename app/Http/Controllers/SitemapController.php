@@ -35,9 +35,19 @@ class SitemapController extends Controller
             }
         }
 
-        $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n".'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'."\n";
+        // Chaque page existe aussi en anglais (/en/…) : les deux versions sont déclarées l'une pour l'autre.
+        $root = rtrim(url('/'), '/');
+        $english = fn (string $loc) => str_starts_with($loc, $root) ? $root.'/en'.(substr($loc, strlen($root)) === '/' ? '' : substr($loc, strlen($root))) : $loc;
+
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n".'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">'."\n";
         foreach ($urls as $url) {
-            $xml .= '  <url><loc>'.e($url['loc']).'</loc>'.($url['lastmod'] ? '<lastmod>'.$url['lastmod']->toAtomString().'</lastmod>' : '')."</url>\n";
+            $fr = $url['loc'];
+            $en = $english($fr);
+            $alternates = '<xhtml:link rel="alternate" hreflang="fr" href="'.e($fr).'"/><xhtml:link rel="alternate" hreflang="en" href="'.e($en).'"/>';
+            $lastmod = $url['lastmod'] ? '<lastmod>'.$url['lastmod']->toAtomString().'</lastmod>' : '';
+            foreach ([$fr, $en] as $loc) {
+                $xml .= '  <url><loc>'.e($loc).'</loc>'.$lastmod.$alternates."</url>\n";
+            }
         }
 
         return response($xml.'</urlset>'."\n", 200, ['Content-Type' => 'application/xml; charset=UTF-8']);

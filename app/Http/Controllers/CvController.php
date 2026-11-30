@@ -45,7 +45,7 @@ class CvController extends Controller
 
         $code = CvAccessCode::findUsable($request->input('code'));
         if (! $code) {
-            return back()->withErrors(['code' => 'Ce code est invalide, a expiré ou a déjà été utilisé le nombre de fois prévu.'])->withInput();
+            return back()->withErrors(['code' => __('Ce code est invalide, a expiré ou a déjà été utilisé le nombre de fois prévu.')])->withInput();
         }
 
         $use = $code->markUsed($request);

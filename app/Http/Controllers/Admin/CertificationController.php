@@ -8,11 +8,12 @@ use App\Http\Controllers\Controller;
 use App\Models\Certification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use App\Http\Controllers\Admin\Concerns\HandlesTranslations;
 use Illuminate\View\View;
 
 class CertificationController extends Controller
 {
-    use HandlesUploads, ValidatesPreciseDates;
+    use HandlesUploads, ValidatesPreciseDates, HandlesTranslations;
 
     public function index(): View
     {
@@ -28,6 +29,7 @@ class CertificationController extends Controller
     {
         $certification = new Certification;
         $certification->fill($this->validated($request, $certification))->save();
+        $this->syncTranslations($request, $certification);
 
         return redirect()->route('admin.certifications.index')->with('success', 'Certification ajoutée.');
     }
@@ -40,6 +42,7 @@ class CertificationController extends Controller
     public function update(Request $request, Certification $certification): RedirectResponse
     {
         $certification->update($this->validated($request, $certification));
+        $this->syncTranslations($request, $certification);
 
         return redirect()->route('admin.certifications.index')->with('success', 'Certification mise à jour.');
     }

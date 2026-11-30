@@ -20,13 +20,14 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use App\Http\Controllers\Admin\Concerns\HandlesTranslations;
 
 /**
  * Articles de veille — administrateurs et contributeurs (voir ArticlePolicy).
  */
 class ArticleController extends Controller
 {
-    use HandlesRichText, HandlesUploads, StoresAttachments;
+    use HandlesRichText, HandlesUploads, StoresAttachments, HandlesTranslations;
 
     public function __construct(protected SafeMailer $mailer, protected AuditTrail $audit)
     {
@@ -259,6 +260,7 @@ class ArticleController extends Controller
         }
 
         $article->fill($values)->save();
+        $this->syncTranslations($request, $article);
 
         // Un contributeur co-auteur reste co-auteur (il garde ainsi l'accès à l'article).
         $coauthors = collect($data['coauthors'] ?? [])->map(fn ($id) => (int) $id);

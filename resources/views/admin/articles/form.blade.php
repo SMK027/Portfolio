@@ -116,6 +116,8 @@
             </div>
         </div>
 
+        <x-admin.translations :model="$article" class="mt-6" />
+
         <div class="mt-6">
             @if ($canPublish || $article->published_at)
                 <x-admin.form-actions :cancel="route('admin.articles.index')" />

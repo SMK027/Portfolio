@@ -1,10 +1,10 @@
-<x-public-layout title="Annulation de rendez-vous">
+<x-public-layout :title="__('Annulation de rendez-vous')">
     @push('head')<meta name="robots" content="noindex, nofollow">@endpush
     <div class="mx-auto max-w-lg px-4 py-16 sm:px-6">
         <div class="card space-y-4 p-6 text-center">
-            <h1 class="font-display text-xl font-bold text-slate-900">Rendez-vous du {{ $appointment->starts_at->translatedFormat('l j F Y à H:i') }}</h1>
+            <h1 class="font-display text-xl font-bold text-slate-900">{{ __('Rendez-vous du :date', ['date' => $appointment->starts_at->translatedFormat(__('l j F Y à H:i'))]) }}</h1>
             @if ($appointment->status === 'cancelled')
-                <p class="text-slate-600">Ce rendez-vous est annulé. Merci d'avoir prévenu !</p>
+                <p class="text-slate-600">{{ __('Ce rendez-vous est annulé. Merci d\'avoir prévenu !') }}</p>
             @elseif ($appointment->canBeCancelled())
                 <p class="text-slate-600">Statut : <strong>{{ $appointment->statusLabel() }}</strong>. Voulez-vous l'annuler ? Le créneau sera libéré.</p>
                 @if (session('success'))
@@ -12,18 +12,18 @@
                 @endif
                 <form method="POST" action="{{ route('appointments.cancel', request()->route('token')) }}">
                     @csrf
-                    <button class="btn-danger">Annuler le rendez-vous</button>
+                    <button class="btn-danger">{{ __('Annuler le rendez-vous') }}</button>
                 </form>
 
                 <div class="border-t border-slate-100 pt-4 text-left">
-                    <h2 class="font-medium text-slate-900">… ou le déplacer</h2>
+                    <h2 class="font-medium text-slate-900">{{ __('… ou le déplacer') }}</h2>
                     @if ($days->isEmpty())
-                        <p class="mt-1 text-sm text-slate-500">Aucun autre créneau disponible pour le moment.</p>
+                        <p class="mt-1 text-sm text-slate-500">{{ __('Aucun autre créneau disponible pour le moment.') }}</p>
                     @else
                         <form method="POST" action="{{ route('appointments.reschedule', request()->route('token')) }}" class="mt-2 space-y-3">
                             @csrf
-                            <select name="slot" class="form-input" required aria-label="Nouveau créneau">
-                                <option value="">Choisir un nouveau créneau…</option>
+                            <select name="slot" class="form-input" required aria-label="{{ __('Nouveau créneau') }}">
+                                <option value="">{{ __('Choisir un nouveau créneau…') }}</option>
                                 @foreach ($days as $date => $slots)
                                     <optgroup label="{{ ucfirst(\Illuminate\Support\Carbon::parse($date)->translatedFormat('l j F')) }}">
                                         @foreach ($slots as $start)
@@ -33,13 +33,13 @@
                                 @endforeach
                             </select>
                             @error('slot')<p class="form-error">{{ $message }}</p>@enderror
-                            <p class="text-xs text-slate-500">Le nouveau créneau devra être confirmé de nouveau ; l'ancien est libéré.</p>
-                            <button class="btn-secondary w-full">Déplacer le rendez-vous</button>
+                            <p class="text-xs text-slate-500">{{ __('Le nouveau créneau devra être confirmé de nouveau ; l\'ancien est libéré.') }}</p>
+                            <button class="btn-secondary w-full">{{ __('Déplacer le rendez-vous') }}</button>
                         </form>
                     @endif
                 </div>
             @else
-                <p class="text-slate-600">Ce rendez-vous ne peut plus être annulé (statut : {{ strtolower($appointment->statusLabel()) }}{{ $appointment->isUpcoming() ? '' : ', date passée' }}).</p>
+                <p class="text-slate-600">{{ __('Ce rendez-vous ne peut plus être annulé') }} ({{ __('statut') }} : {{ mb_strtolower(__($appointment->statusLabel())) }}{{ $appointment->isUpcoming() ? '' : ', '.__('date passée') }}).</p>
             @endif
         </div>
     </div>

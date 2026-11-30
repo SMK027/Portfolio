@@ -187,7 +187,7 @@ class SiteSearch
         $excerpt = ($start > 0 ? '…' : '').Str::limit(mb_substr($text, $start), 180);
 
         return [
-            'type'    => $type,
+            'type'    => __($type),
             'title'   => $title,
             'url'     => $url,
             'excerpt' => $excerpt,

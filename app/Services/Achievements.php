@@ -152,7 +152,7 @@ class Achievements
                 ['achievement_id' => $achievement->id, 'achievement_visitor_id' => $visitor->id],
                 ['unlocked_at' => now()],
             );
-            $this->pending[] = ['title' => $achievement->title, 'description' => $achievement->description, 'icon' => $achievement->icon];
+            $this->pending[] = ['title' => __($achievement->title), 'description' => __($achievement->description), 'icon' => $achievement->icon];
         }
 
         $reached = $reached->all();

@@ -7,8 +7,7 @@
 
             @if ($blockedUntil)
                 <div class="mb-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="status">
-                    Vous avez atteint la limite de {{ \App\Models\ContactVerification::MAX_SENDS }} envois de code de vérification.
-                    Vous pourrez soumettre un nouveau message à partir du {{ $blockedUntil->timezone(config('app.timezone'))->translatedFormat('j F Y à H:i') }}.
+                    {{ __('Vous avez atteint la limite de :max envois de code de vérification. Vous pourrez soumettre un nouveau message à partir du :date.', ['max' => \App\Models\ContactVerification::MAX_SENDS, 'date' => $blockedUntil->timezone(config('app.timezone'))->translatedFormat(__('j F Y à H:i'))]) }}
                 </div>
             @endif
 
@@ -17,7 +16,7 @@
                 <input type="hidden" name="recaptcha_token" value="">
                 {{-- Champ piège anti-robot (masqué aux humains) --}}
                 <div class="hidden" aria-hidden="true">
-                    <label for="website">Ne pas remplir</label>
+                    <label for="website">{{ __('Ne pas remplir') }}</label>
                     <input type="text" id="website" name="website" tabindex="-1" autocomplete="off">
                 </div>
 
@@ -34,29 +33,28 @@
                         <input type="checkbox" name="consent" value="1" @checked(old('consent')) required
                                class="mt-0.5 rounded border-slate-300 text-primary-600 focus:ring-primary-500">
                         <span>
-                            J'accepte que les informations saisies dans ce formulaire soient utilisées pour me recontacter ultérieurement
-                            au sujet de ma demande. <span class="text-red-500">*</span>
+                            {{ __('J\'accepte que les informations saisies dans ce formulaire soient utilisées pour me recontacter ultérieurement au sujet de ma demande.') }} <span class="text-red-500">*</span>
                         </span>
                     </label>
                     @error('consent')<p class="form-error">{{ $message }}</p>@enderror
                 </div>
 
                 <p class="text-xs text-slate-500">
-                    Un code de vérification à 6 chiffres vous sera envoyé par e-mail pour confirmer votre adresse avant l'envoi du message.
+                    {{ __('Un code de vérification à 6 chiffres vous sera envoyé par e-mail pour confirmer votre adresse avant l\'envoi du message.') }}
                 </p>
 
                 @error('recaptcha')<p class="form-error">{{ $message }}</p>@enderror
-                <p x-show="captchaError" x-cloak class="form-error">Impossible de joindre le service anti-robot. Vérifiez votre connexion et réessayez.</p>
+                <p x-show="captchaError" x-cloak class="form-error">{{ __('Impossible de joindre le service anti-robot. Vérifiez votre connexion et réessayez.') }}</p>
 
                 <div class="flex flex-col-reverse gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <p class="text-xs text-slate-400">
-                        Ce site est protégé par reCAPTCHA : les
-                        <a href="https://policies.google.com/privacy" target="_blank" rel="noopener" class="underline">règles de confidentialité</a> et les
-                        <a href="https://policies.google.com/terms" target="_blank" rel="noopener" class="underline">conditions d'utilisation</a> de Google s'appliquent.
+                        {{ __('Ce site est protégé par reCAPTCHA : les') }}
+                        <a href="https://policies.google.com/privacy" target="_blank" rel="noopener" class="underline">{{ __('règles de confidentialité') }}</a> {{ __('et les') }}
+                        <a href="https://policies.google.com/terms" target="_blank" rel="noopener" class="underline">{{ __('conditions d\'utilisation') }}</a> {{ __('de Google s\'appliquent.') }}
                     </p>
                     <button type="submit" class="btn-primary flex-none px-6 py-3" :disabled="sending" @disabled($blockedUntil)>
-                        <span x-show="!sending">Envoyer le message</span>
-                        <span x-show="sending" x-cloak>Envoi…</span>
+                        <span x-show="!sending">{{ __('Envoyer le message') }}</span>
+                        <span x-show="sending" x-cloak>{{ __('Envoi…') }}</span>
                         <x-icon name="arrow-right" class="h-4 w-4" />
                     </button>
                 </div>
@@ -67,24 +65,23 @@
             @if ($profile->email)
                 <a href="mailto:{{ $profile->email }}" class="card flex items-center gap-3 p-5 hover:border-primary-200">
                     <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-50 text-primary-600"><x-icon name="mail" /></span>
-                    <span class="min-w-0"><span class="block text-xs text-slate-500">E-mail</span><span class="block truncate font-medium text-slate-800">{{ $profile->email }}</span></span>
+                    <span class="min-w-0"><span class="block text-xs text-slate-500">{{ __('E-mail') }}</span><span class="block truncate font-medium text-slate-800">{{ $profile->email }}</span></span>
                 </a>
             @endif
             @if ($profile->phone)
                 <a href="tel:{{ preg_replace('/[^+0-9]/', '', $profile->phone) }}" class="card flex items-center gap-3 p-5 hover:border-primary-200">
                     <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-50 text-primary-600"><x-icon name="phone" /></span>
-                    <span><span class="block text-xs text-slate-500">Téléphone</span><span class="block font-medium text-slate-800">{{ $profile->phone }}</span></span>
+                    <span><span class="block text-xs text-slate-500">{{ __('Téléphone') }}</span><span class="block font-medium text-slate-800">{{ $profile->phone }}</span></span>
                 </a>
             @endif
             @if ($profile->location)
                 <div class="card flex items-center gap-3 p-5">
                     <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-50 text-primary-600"><x-icon name="map-pin" /></span>
-                    <span><span class="block text-xs text-slate-500">Localisation</span><span class="block font-medium text-slate-800">{{ $profile->location }}</span></span>
+                    <span><span class="block text-xs text-slate-500">{{ __('Localisation') }}</span><span class="block font-medium text-slate-800">{{ $profile->location }}</span></span>
                 </div>
             @endif
             <p class="px-1 text-xs leading-relaxed text-slate-400">
-                Vos données (nom, prénom, e-mail, message) sont uniquement utilisées pour répondre à votre demande et vous recontacter.
-                Elles ne sont ni revendues ni transmises à des tiers.
+                {{ __('Vos données (nom, prénom, e-mail, message) sont uniquement utilisées pour répondre à votre demande et vous recontacter. Elles ne sont ni revendues ni transmises à des tiers.') }}
             </p>
         </aside>
     </div>

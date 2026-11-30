@@ -1,18 +1,18 @@
-<x-public-layout :title="$query !== '' ? 'Recherche : '.$query : 'Recherche'">
+<x-public-layout :title="$query !== '' ? __('Recherche').' : '.$query : __('Recherche')">
     @push('head')<meta name="robots" content="noindex, follow">@endpush
-    <x-page-header title="Recherche" :intro="$query !== '' ? $results->count().' résultat(s) pour « '.$query.' »' : 'Articles, projets, compétences, parcours…'" />
+    <x-page-header :title="__('Recherche')" :intro="$query !== '' ? __(':count résultat(s) pour « :query »', ['count' => $results->count(), 'query' => $query]) : __('Articles, projets, compétences, parcours…')" />
 
     <div class="mx-auto max-w-3xl space-y-6 px-4 py-10 sm:px-6">
         <form method="GET" action="{{ route('search') }}" class="flex gap-2" role="search">
-            <input type="search" name="q" value="{{ $query }}" minlength="2" maxlength="100" required autofocus placeholder="Rechercher…" class="form-input flex-1" aria-label="Rechercher">
-            <button class="btn-primary"><x-icon name="search" class="h-4 w-4" /> Rechercher</button>
+            <input type="search" name="q" value="{{ $query }}" minlength="2" maxlength="100" required autofocus placeholder="{{ __('Rechercher…') }}" class="form-input flex-1" aria-label="{{ __('Rechercher') }}">
+            <button class="btn-primary"><x-icon name="search" class="h-4 w-4" /> {{ __('Rechercher') }}</button>
         </form>
 
         @if ($query !== '' && mb_strlen(trim($query)) < \App\Services\SiteSearch::MIN_LENGTH)
             <p class="text-sm text-slate-500">Saisissez au moins {{ \App\Services\SiteSearch::MIN_LENGTH }} caractères.</p>
         @endif
         @if ($suggestion && $results->isNotEmpty())
-            <p class="text-sm text-slate-600">Aucun résultat exact. Résultats pour <a href="{{ route('search', ['q' => $suggestion]) }}" class="font-medium text-primary-700 underline">« {{ $suggestion }} »</a>.</p>
+            <p class="text-sm text-slate-600">{{ __('Aucun résultat exact. Résultats pour') }} <a href="{{ route('search', ['q' => $suggestion]) }}" class="font-medium text-primary-700 underline">« {{ $suggestion }} »</a>.</p>
         @elseif ($query !== '' && mb_strlen(trim($query)) >= \App\Services\SiteSearch::MIN_LENGTH && $results->isEmpty())
             <x-empty-state icon="search" message="Aucun résultat. Essayez un autre mot ou une orthographe différente." />
         @endif

@@ -9,7 +9,7 @@
     ];
 @endphp
 @if ($announcements->isNotEmpty())
-    <div aria-label="Annonces" role="region">
+    <div aria-label="{{ __('Annonces') }}" role="region">
         @foreach ($announcements as $announcement)
             <div x-data="{ show: true, key: @js($announcement->dismissKey()) }"
                  x-init="show = (() => { try { return localStorage.getItem(key) !== '1' } catch (e) { return true } })()"
@@ -26,13 +26,13 @@
                             <a href="{{ $announcement->link_url }}"
                                @unless (str_starts_with($announcement->link_url, url('/'))) target="_blank" rel="noopener" @endunless
                                class="mt-2 inline-flex items-center gap-1 rounded-full bg-white/20 px-3 py-1 text-xs font-semibold backdrop-blur hover:bg-white/30 sm:mt-0">
-                                {{ $announcement->link_label ?: 'En savoir plus' }} <x-icon name="arrow-right" class="h-3.5 w-3.5" />
+                                {{ $announcement->link_label ?: __('En savoir plus') }} <x-icon name="arrow-right" class="h-3.5 w-3.5" />
                             </a>
                         @endif
                     </div>
                     @if ($announcement->is_dismissible)
                         <button type="button" @click="show = false; try { localStorage.setItem(key, '1') } catch (e) {}"
-                                class="flex-none rounded-lg p-1 opacity-75 hover:bg-white/20 hover:opacity-100" aria-label="Masquer cette annonce">
+                                class="flex-none rounded-lg p-1 opacity-75 hover:bg-white/20 hover:opacity-100" aria-label="{{ __('Masquer cette annonce') }}">
                             <x-icon name="x" class="h-4 w-4" />
                         </button>
                     @endif

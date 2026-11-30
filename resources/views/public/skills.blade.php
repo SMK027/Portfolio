@@ -20,7 +20,7 @@
                                         <p class="text-sm text-slate-500">{{ $skill->description }}</p>
                                     @endif
                                     @if ($skill->projects_count && \App\Models\Page::findByKey('projets')?->is_public)
-                                        <p class="text-xs text-slate-400">Mise en œuvre dans {{ $skill->projects_count }} {{ \Illuminate\Support\Str::plural('projet', $skill->projects_count) }}</p>
+                                        <p class="text-xs text-slate-400">{{ trans_choice('Mise en œuvre dans :count projet|Mise en œuvre dans :count projets', $skill->projects_count) }}</p>
                                     @endif
                                 </li>
                             @endforeach

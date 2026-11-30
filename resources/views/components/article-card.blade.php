@@ -17,7 +17,7 @@
             @if ($article->published_at)
                 <time datetime="{{ $article->published_at->toIso8601String() }}">{{ $article->published_at->translatedFormat('j F Y') }}</time>
             @endif
-            <span class="inline-flex items-center gap-1"><x-icon name="clock" class="h-3.5 w-3.5" /> {{ $article->readingTime() }} min</span>
+            <span class="inline-flex items-center gap-1"><x-icon name="clock" class="h-3.5 w-3.5" /> {{ __(':n min', ['n' => $article->readingTime()]) }}</span>
             @foreach ($article->themes->take(2) as $theme)
                 <span class="badge-primary">{{ $theme->name }}</span>
             @endforeach
@@ -29,9 +29,9 @@
             <p class="mt-2 line-clamp-3 text-sm text-slate-600">{{ $article->excerpt }}</p>
         @endif
         <p class="mt-auto pt-4 text-xs text-slate-500">
-            Par <span class="font-medium text-slate-700">{{ $article->author?->name }}</span>
+            {{ __('Par') }} <span class="font-medium text-slate-700">{{ $article->author?->name }}</span>
             @if ($article->relationLoaded('coauthors') && $article->coauthors->isNotEmpty())
-                avec {{ $article->coauthors->pluck('name')->join(', ', ' et ') }}
+                {{ __('avec') }} {{ $article->coauthors->pluck('name')->join(', ', ' '.__('et').' ') }}
             @endif
         </p>
     </div>

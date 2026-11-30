@@ -12,7 +12,11 @@ use Illuminate\Database\Eloquent\Model;
 #[Fillable(['title', 'intro', 'status', 'position'])]
 class Page extends Model
 {
-    use Auditable, HasAccessPassword;
+    use Auditable, HasAccessPassword, \App\Models\Concerns\HasTranslations;
+
+    /** Champs traduits en anglais (voir HasTranslations). */
+    protected const TRANSLATABLE = ['title' => 'text', 'intro' => 'textarea'];
+
 
     public const PUBLIC = 'public';
     public const PASSWORD = 'password';

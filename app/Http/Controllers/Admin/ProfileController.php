@@ -16,7 +16,7 @@ use Illuminate\View\View;
  */
 class ProfileController extends Controller
 {
-    use HandlesUploads;
+    use HandlesUploads, \App\Http\Controllers\Admin\Concerns\HandlesTranslations;
 
     public function edit(): View
     {
@@ -57,6 +57,7 @@ class ProfileController extends Controller
         unset($data['photo'], $data['cv']);
 
         $profile->update($data);
+        $this->syncTranslations($request, $profile);
 
         return back()->with('success', 'Présentation mise à jour.');
     }

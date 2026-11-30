@@ -15,7 +15,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable(['name', 'position'])]
 class SkillCategory extends Model
 {
-    use Auditable;
+    use Auditable, \App\Models\Concerns\HasTranslations;
+
+    /** Champs traduits en anglais (voir HasTranslations). */
+    protected const TRANSLATABLE = ['name' => 'text'];
+
 
     public function skills(): HasMany
     {

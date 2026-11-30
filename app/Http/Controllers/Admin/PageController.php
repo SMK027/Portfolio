@@ -27,6 +27,8 @@ class PageController extends Controller
             'pages.*.position'  => ['required', 'integer', 'min:0', 'max:999'],
             'pages.*.status'    => ['required', 'in:'.implode(',', array_keys(Page::STATUSES))],
             'pages.*.password'  => ['nullable', 'string', 'min:4', 'max:100'],
+            'pages.*.en_title'  => ['nullable', 'string', 'max:100'],
+            'pages.*.en_intro'  => ['nullable', 'string', 'max:500'],
         ], [], ['pages.*.title' => 'titre', 'pages.*.position' => 'ordre', 'pages.*.status' => 'statut', 'pages.*.password' => 'mot de passe']);
 
         // Protection activée sans mot de passe existant : mot de passe obligatoire
@@ -54,6 +56,12 @@ class PageController extends Controller
                 'position' => (int) $input['position'],
                 'status'   => $input['status'],
             ]);
+            $translations = $page->translations ?? [];
+            $translations['en'] = array_filter([
+                'title' => trim((string) ($input['en_title'] ?? '')) ?: null,
+                'intro' => trim((string) ($input['en_intro'] ?? '')) ?: null,
+            ]);
+            $page->translations = array_filter($translations);
             // Mot de passe : effacé hors protection, vide = inchangé
             if ($page->status !== Page::PASSWORD) {
                 $page->password = null;

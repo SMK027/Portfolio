@@ -33,6 +33,18 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // Adresses localisées : route() renvoie la version /en/… en anglais.
+        $this->app->singleton('url', function ($app) {
+            $routes = $app['router']->getRoutes();
+            $app->instance('routes', $routes);
+
+            return new \App\Routing\LocalizedUrlGenerator(
+                $routes,
+                $app->rebinding('request', fn ($app, $request) => $app['url']->setRequest($request)),
+                $app['config']['app.asset_url'],
+            );
+        });
+
         $this->app->singleton(Recaptcha::class);
         $this->app->singleton(EditorJsRenderer::class);
         $this->app->singleton(\App\Services\Maintenance::class);

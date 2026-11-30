@@ -64,6 +64,8 @@
             </div>
         </x-admin.section>
 
+        <x-admin.translations :model="$profile" />
+
         <x-admin.form-actions can="profile.write" />
     </form>
 </x-app-layout>

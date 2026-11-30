@@ -40,7 +40,7 @@ class ArticlePreviewLinkTest extends TestCase
         $this->get(route('articles.show', $this->draft))->assertNotFound();
         $url = $this->share();
 
-        $this->get($url)->assertOk()->assertSee('Contenu à relire')->assertSee('Aperçu d\'un brouillon partagé', false)
+        $this->get($url)->assertOk()->assertSee('Contenu à relire')->assertSee('Aperçu d\'un brouillon partagé')
             ->assertSee('noindex, nofollow', false);
         $this->assertNotNull(AuditLog::where('action', 'article.preview_shared')->first());
         $this->assertStringNotContainsString($this->draft->fresh()->preview_token, AuditLog::all()->toJson());

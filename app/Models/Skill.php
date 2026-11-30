@@ -12,7 +12,11 @@ use Illuminate\Support\Collection;
 #[Fillable(['name', 'category', 'level', 'description', 'position'])]
 class Skill extends Model
 {
-    use Auditable;
+    use Auditable, \App\Models\Concerns\HasTranslations;
+
+    /** Champs traduits en anglais (voir HasTranslations). */
+    protected const TRANSLATABLE = ['name' => 'text', 'description' => 'textarea'];
+
 
     /** Niveau maximal d'une compétence (affiché sous forme de jauge). */
     public const MAX_LEVEL = 5;
@@ -44,10 +48,13 @@ class Skill extends Model
      */
     public static function groupByCategory(Collection $skills): Collection
     {
-        $order = SkillCategory::ordered()->pluck('name')->flip();
+        $categories = SkillCategory::ordered()->get()->keyBy(fn (SkillCategory $c) => $c->getRawOriginal('name'));
+        $order = $categories->keys()->flip();
 
+        // Clés : nom de catégorie affiché (traduit en anglais si renseigné).
         return $skills->groupBy(fn (Skill $skill) => $skill->category ?: 'Autres')
-            ->sortBy(fn ($group, string $category) => $order[$category] ?? PHP_INT_MAX);
+            ->sortBy(fn ($group, string $category) => $order[$category] ?? PHP_INT_MAX)
+            ->mapWithKeys(fn ($group, string $category) => [($categories[$category]->name ?? __($category)) => $group]);
     }
 
     public function projects(): BelongsToMany

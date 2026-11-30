@@ -45,6 +45,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // Choix du bandeau de cookies, écrit en JavaScript : non chiffré pour rester lisible côté serveur.
         $middleware->encryptCookies(except: ['cookie_consent']);
 
+        // Langue (/en/… en anglais) : avant tout middleware qui lit le nom de la route.
+        $middleware->web(prepend: [\App\Http\Middleware\SetLocaleFromUrl::class]);
+
         $middleware->web(append: [
             \App\Http\Middleware\EnsureBotTokenIsValid::class,
             \App\Http\Middleware\EnsureAccountIsActive::class,

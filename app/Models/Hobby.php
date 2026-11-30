@@ -11,7 +11,11 @@ use Illuminate\Support\Facades\Storage;
 #[Fillable(['name', 'description', 'image_path', 'position'])]
 class Hobby extends Model
 {
-    use Auditable;
+    use Auditable, \App\Models\Concerns\HasTranslations;
+
+    /** Champs traduits en anglais (voir HasTranslations). */
+    protected const TRANSLATABLE = ['name' => 'text', 'description' => 'textarea'];
+
 
     public function scopeOrdered(Builder $query): void
     {

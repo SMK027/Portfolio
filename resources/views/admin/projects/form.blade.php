@@ -64,6 +64,8 @@
             <x-admin.attachments :files="$editing ? $project->files : collect()" :file-class="\App\Models\ProjectFile::class" with-thumbnail insertable />
         </x-admin.section>
 
+        <x-admin.translations :model="$project" />
+
         <x-admin.form-actions can="projects.write" :cancel="route('admin.projets.index')" />
     </form>
 </x-app-layout>

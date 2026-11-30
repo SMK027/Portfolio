@@ -10,6 +10,6 @@
     <span class="absolute inset-0 bg-gradient-to-t from-slate-900/85 via-slate-900/30 to-transparent"></span>
     <span class="relative p-5">
         <span class="block font-display text-xl font-bold text-white">{{ $theme->name }}</span>
-        <span class="text-sm text-slate-200">{{ $theme->projects_count }} {{ \Illuminate\Support\Str::plural('projet', $theme->projects_count) }}</span>
+        <span class="text-sm text-slate-200">{{ trans_choice(':count projet|:count projets', $theme->projects_count) }}</span>
     </span>
 </a>

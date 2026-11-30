@@ -54,11 +54,11 @@ class SandboxController extends Controller
         ]);
 
         if (! SandboxChallenges::check((int) $data['number'], $data['answer'])) {
-            return response()->json(['message' => 'Ce n\'est pas la bonne réponse. Persévérez !'], 422);
+            return response()->json(['message' => __('Ce n\'est pas la bonne réponse. Persévérez !')], 422);
         }
 
         $achievements->record('sandbox_challenges', (string) $data['number']);
 
-        return response()->json(['message' => 'Défi '.$data['number'].' validé : '.SandboxChallenges::ALL[(int) $data['number']][0].' !']);
+        return response()->json(['message' => __('Défi :n validé : :title !', ['n' => $data['number'], 'title' => __(SandboxChallenges::ALL[(int) $data['number']][0])])]);
     }
 }

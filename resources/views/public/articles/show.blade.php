@@ -19,13 +19,13 @@
     @if ($preview)
         @push('head')<meta name="robots" content="noindex, nofollow">@endpush
         <div class="bg-amber-400 px-4 py-2 text-center text-sm font-medium text-amber-950">
-            Aperçu d'un brouillon partagé pour relecture — non publié, ne pas diffuser.
-            Lien valable jusqu'au {{ $article->preview_expires_at->translatedFormat('j F Y à H:i') }}.
+            {{ __('Aperçu d\'un brouillon partagé pour relecture — non publié, ne pas diffuser.') }}
+            {{ __('Lien valable jusqu\'au :date.', ['date' => $article->preview_expires_at->translatedFormat(__('j F Y à H:i'))]) }}
         </div>
     @endif
     {{-- Progression de lecture : fine barre collée sous le menu --}}
     <div x-data="readingProgress" data-target="#article-body" class="pointer-events-none sticky top-16 z-30 -mb-1 h-1"
-         role="progressbar" aria-label="Progression de la lecture" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="Math.round(progress)">
+         role="progressbar" aria-label="{{ __('Progression de la lecture') }}" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="Math.round(progress)">
         <div class="h-full origin-left bg-gradient-to-r from-primary-500 to-accent-500 transition-[width] duration-150 ease-out" :style="`width: ${progress}%`" style="width: 0"></div>
     </div>
     <article id="article-body">
@@ -44,12 +44,12 @@
                 @endunless
 
                 @unless ($article->isPublished() || $preview)
-                    <p class="mt-4"><span class="badge-amber">{{ $article->status() }} — aperçu administrateur</span></p>
+                    <p class="mt-4"><span class="badge-amber">{{ $article->status() }} — {{ __('aperçu administrateur') }}</span></p>
                 @endunless
 
                 <div class="mt-5 flex flex-wrap gap-2">
                     @if ($article->is_pinned)
-                        <span class="inline-flex items-center gap-1 rounded-full bg-amber-400 px-2.5 py-0.5 text-xs font-semibold text-amber-950"><x-icon name="pin" class="h-3.5 w-3.5" /> Épinglé</span>
+                        <span class="inline-flex items-center gap-1 rounded-full bg-amber-400 px-2.5 py-0.5 text-xs font-semibold text-amber-950"><x-icon name="pin" class="h-3.5 w-3.5" /> {{ __('Épinglé') }}</span>
                     @endif
                     @foreach ($article->themes as $theme)
                         <a href="{{ route('articles.index', ['theme' => $theme->slug]) }}" class="rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-medium text-white hover:bg-white/20">{{ $theme->name }}</a>
@@ -62,15 +62,15 @@
                 @endif
 
                 <div class="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-slate-300">
-                    <span>Par <strong class="text-white">{{ $article->author?->name }}</strong>
+                    <span>{{ __('Par') }} <strong class="text-white">{{ $article->author?->name }}</strong>
                         @if ($article->coauthors->isNotEmpty())
-                            avec <strong class="text-white">{{ $article->coauthors->pluck('name')->join(', ', ' et ') }}</strong>
+                            {{ __('avec') }} <strong class="text-white">{{ $article->coauthors->pluck('name')->join(', ', ' '.__('et').' ') }}</strong>
                         @endif
                     </span>
                     @if ($article->published_at)
-                        <time datetime="{{ $article->published_at->toIso8601String() }}" class="inline-flex items-center gap-1"><x-icon name="calendar" class="h-4 w-4" /> {{ $article->published_at->translatedFormat('j F Y') }}</time>
+                        <time datetime="{{ $article->published_at->toIso8601String() }}" class="inline-flex items-center gap-1"><x-icon name="calendar" class="h-4 w-4" /> {{ $article->published_at->translatedFormat(__('j F Y')) }}</time>
                     @endif
-                    <span class="inline-flex items-center gap-1"><x-icon name="clock" class="h-4 w-4" /> {{ $article->readingTime() }} min de lecture</span>
+                    <span class="inline-flex items-center gap-1"><x-icon name="clock" class="h-4 w-4" /> {{ __(':n min de lecture', ['n' => $article->readingTime()]) }}</span>
                 </div>
             </div>
         </header>
@@ -121,15 +121,15 @@
                 $hasNested = collect($tree)->contains(fn ($item) => $item['children']);
             @endphp
             <aside class="mb-10 lg:order-2 lg:mb-0" x-data="tableOfContents(@js($parents))">
-                <nav aria-label="Sommaire" class="lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto">
+                <nav aria-label="{{ __('Sommaire') }}" class="lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto">
                     <details class="group rounded-xl border border-slate-200 bg-white p-4 lg:border-0 lg:bg-transparent lg:p-0" :open="wide" x-init="wide = window.matchMedia('(min-width: 1024px)').matches">
                         <summary class="flex cursor-pointer list-none items-center justify-between font-display text-sm font-semibold uppercase tracking-wide text-slate-900 lg:pointer-events-none">
-                            Sommaire
+                            {{ __('Sommaire') }}
                             <x-icon name="chevron-right" class="h-4 w-4 text-slate-400 transition group-open:rotate-90 lg:hidden" />
                         </summary>
                         @if ($hasNested)
                             <button type="button" @click="toggleAll()" class="mt-2 text-xs font-semibold text-primary-600 hover:text-primary-700"
-                                    x-text="allCollapsed ? 'Tout déplier' : 'Tout replier'">Tout replier</button>
+                                    x-text="allCollapsed ? @js(__('Tout déplier')) : @js(__('Tout replier'))">{{ __('Tout replier') }}</button>
                         @endif
                         <div class="mt-3 text-sm">
                             @include('public.articles.partials.toc-items', ['items' => $tree, 'depth' => 0, 'parentId' => null])
@@ -141,14 +141,14 @@
 
         <div class="min-w-0 space-y-10 lg:order-1">
             @if ($article->images()->isNotEmpty())
-                <x-carousel :images="$article->images()" :title="$article->title" label="Images de l'article" />
+                <x-carousel :images="$article->images()" :title="$article->title" :label="__('Images de l\'article')" />
             @endif
 
             <div class="editor-content prose-lg">@editorjs($article->content)</div>
 
             @if ($article->documents()->isNotEmpty())
                 <section>
-                    <h2 class="mb-4 font-display text-xl font-semibold text-slate-900">Documents</h2>
+                    <h2 class="mb-4 font-display text-xl font-semibold text-slate-900">{{ __('Documents') }}</h2>
                     <x-file-list :documents="$article->documents()" />
                 </section>
             @endif
@@ -156,11 +156,11 @@
             @if ($reactions ?? null)
                 {{-- Réactions anonymes : un vote par emoji et par visiteur --}}
                 <section x-data="articleReactions(@js($reactions), @js(route('articles.reactions', $article)))" class="border-t border-slate-200 pt-6">
-                    <h2 class="mb-3 text-sm font-semibold text-slate-700">Cet article vous a plu ?</h2>
+                    <h2 class="mb-3 text-sm font-semibold text-slate-700">{{ __('Cet article vous a plu ?') }}</h2>
                     <div class="flex flex-wrap gap-2">
                         @foreach (\App\Models\ArticleReaction::EMOJIS as $key => [$emoji, $label])
                             <button type="button" @click="toggle(@js($key))" :disabled="busy"
-                                    :aria-pressed="mine.includes(@js($key)).toString()" aria-label="{{ $label }}" title="{{ $label }}"
+                                    :aria-pressed="mine.includes(@js($key)).toString()" aria-label="{{ __($label) }}" title="{{ __($label) }}"
                                     class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm transition disabled:opacity-60"
                                     :class="mine.includes(@js($key)) ? 'border-primary-400 bg-primary-50 text-primary-700' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50'">
                                 <span class="text-base leading-none" aria-hidden="true">{{ $emoji }}</span>
@@ -175,7 +175,7 @@
             @auth
                 @if (auth()->user()->isAdmin())
                     <div class="border-t border-slate-200 pt-6">
-                        <a href="{{ route('admin.articles.edit', $article) }}" class="btn-secondary"><x-icon name="pencil" class="h-4 w-4" /> Modifier cet article</a>
+                        <a href="{{ route('admin.articles.edit', $article) }}" class="btn-secondary"><x-icon name="pencil" class="h-4 w-4" /> {{ __('Modifier cet article') }}</a>
                     </div>
                 @endif
             @endauth
@@ -196,7 +196,7 @@
 
     @if ($related->isNotEmpty())
         <section class="mx-auto max-w-6xl px-4 sm:px-6">
-            <h2 class="mb-5 font-display text-2xl font-bold text-slate-900">À lire aussi</h2>
+            <h2 class="mb-5 font-display text-2xl font-bold text-slate-900">{{ __('À lire aussi') }}</h2>
             <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 @foreach ($related as $item)
                     <x-article-card :article="$item" />

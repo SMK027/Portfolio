@@ -24,10 +24,10 @@
             <div class="order-2 md:order-1">
                 {{-- Accroche en avant ; le nom reste le titre de la page (SEO) --}}
                 @if ($profile->headline)
-                    <h1 class="text-sm font-semibold uppercase tracking-widest text-primary-300">Bonjour, je suis {{ $profile->fullName() }}</h1>
+                    <h1 class="text-sm font-semibold uppercase tracking-widest text-primary-300">{{ __('Bonjour, je suis') }} {{ $profile->fullName() }}</h1>
                     <p class="mt-3 font-display text-4xl font-bold leading-tight tracking-tight text-white sm:text-5xl">{{ $profile->headline }}</p>
                 @else
-                    <p class="text-sm font-semibold uppercase tracking-widest text-primary-300">Bonjour, je suis</p>
+                    <p class="text-sm font-semibold uppercase tracking-widest text-primary-300">{{ __('Bonjour, je suis') }}</p>
                     <h1 class="mt-3 font-display text-4xl font-bold tracking-tight text-white sm:text-6xl">{{ $profile->fullName() }}</h1>
                 @endif
 
@@ -37,7 +37,7 @@
                         <div x-ref="about" class="editor-content hero-about overflow-hidden"
                              :class="{ 'max-h-36': ! open, 'hero-about-faded': long && ! open }">@editorjs($profile->about)</div>
                         <button type="button" x-show="long" x-cloak @click="open = ! open" class="mt-2 text-sm font-semibold text-primary-300 hover:text-primary-200"
-                                x-text="open ? 'Réduire' : 'Lire la suite'"></button>
+                                x-text="open ? @js(__('Réduire')) : @js(__('Lire la suite'))"></button>
                     </div>
                 @endif
 
@@ -52,13 +52,13 @@
 
                 <div class="mt-8 flex flex-wrap gap-3">
                     @if ($canSee('projets'))
-                        <a href="{{ route('projects.index') }}" class="btn-primary px-5 py-3">Voir mes projets <x-icon name="arrow-right" class="h-4 w-4" /></a>
+                        <a href="{{ route('projects.index') }}" class="btn-primary px-5 py-3">{{ __('Voir mes projets') }} <x-icon name="arrow-right" class="h-4 w-4" /></a>
                     @endif
                     @if ($canSee('contact'))
-                        <a href="{{ route('contact.show') }}" class="btn border border-white/20 bg-white/10 px-5 py-3 text-white hover:bg-white/20">Me contacter</a>
+                        <a href="{{ route('contact.show') }}" class="btn border border-white/20 bg-white/10 px-5 py-3 text-white hover:bg-white/20">{{ __('Me contacter') }}</a>
                     @endif
                     @if ($profile->cvUrl())
-                        <a href="{{ $profile->cvUrl() }}" target="_blank" rel="noopener" class="btn px-5 py-3 text-slate-200 hover:bg-white/10"><x-icon name="download" class="h-4 w-4" /> Mon CV</a>
+                        <a href="{{ $profile->cvUrl() }}" target="_blank" rel="noopener" class="btn px-5 py-3 text-slate-200 hover:bg-white/10"><x-icon name="download" class="h-4 w-4" /> {{ __('Mon CV') }}</a>
                     @endif
                 </div>
 
@@ -71,7 +71,7 @@
                 <div class="relative">
                     <div class="absolute -inset-3 rounded-full bg-gradient-to-br from-primary-400 to-accent-400 opacity-60 blur-lg"></div>
                     @if ($profile->photoUrl())
-                        <img src="{{ $profile->photoUrl() }}" alt="Photo de {{ $profile->fullName() }}" fetchpriority="high" decoding="async" class="relative h-44 w-44 rounded-full border-4 border-white/20 object-cover sm:h-64 sm:w-64">
+                        <img src="{{ $profile->photoUrl() }}" alt="{{ __('Photo de') }} {{ $profile->fullName() }}" fetchpriority="high" decoding="async" class="relative h-44 w-44 rounded-full border-4 border-white/20 object-cover sm:h-64 sm:w-64">
                     @else
                         <div class="relative flex h-44 w-44 items-center justify-center rounded-full border-4 border-white/20 bg-slate-800 font-display text-6xl font-bold text-white sm:h-64 sm:w-64">{{ $profile->initials() }}</div>
                     @endif
@@ -107,8 +107,8 @@
     @if ($skills->isNotEmpty())
         <section class="mx-auto max-w-6xl px-4 pt-16 sm:px-6">
             <div class="mb-6 flex items-end justify-between gap-4">
-                <h2 class="font-display text-2xl font-bold text-slate-900">Compétences</h2>
-                <a href="{{ route('competences') }}" class="inline-flex items-center gap-1 text-sm font-semibold text-primary-600 hover:text-primary-700">Tout voir <x-icon name="arrow-right" class="h-4 w-4" /></a>
+                <h2 class="font-display text-2xl font-bold text-slate-900">{{ __('Compétences') }}</h2>
+                <a href="{{ route('competences') }}" class="inline-flex items-center gap-1 text-sm font-semibold text-primary-600 hover:text-primary-700">{{ __('Tout voir') }} <x-icon name="arrow-right" class="h-4 w-4" /></a>
             </div>
             <div class="card divide-y divide-slate-100">
                 @foreach ($skills as $category => $items)
@@ -128,8 +128,8 @@
     @if ($projects->isNotEmpty())
         <section class="mx-auto max-w-6xl px-4 pt-16 sm:px-6">
             <div class="mb-6 flex items-end justify-between gap-4">
-                <h2 class="font-display text-2xl font-bold text-slate-900">Projets récents</h2>
-                <a href="{{ route('projects.index') }}" class="inline-flex items-center gap-1 text-sm font-semibold text-primary-600 hover:text-primary-700">Tous les projets <x-icon name="arrow-right" class="h-4 w-4" /></a>
+                <h2 class="font-display text-2xl font-bold text-slate-900">{{ __('Projets récents') }}</h2>
+                <a href="{{ route('projects.index') }}" class="inline-flex items-center gap-1 text-sm font-semibold text-primary-600 hover:text-primary-700">{{ __('Tous les projets') }} <x-icon name="arrow-right" class="h-4 w-4" /></a>
             </div>
             <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 @foreach ($projects as $project)
@@ -194,8 +194,8 @@
     @if ($articles->isNotEmpty())
         <section class="mx-auto max-w-6xl px-4 pt-16 sm:px-6">
             <div class="mb-6 flex items-end justify-between gap-4">
-                <h2 class="font-display text-2xl font-bold text-slate-900">Dernières veilles</h2>
-                <a href="{{ route('articles.index') }}" class="inline-flex items-center gap-1 text-sm font-semibold text-primary-600 hover:text-primary-700">Toute la veille <x-icon name="arrow-right" class="h-4 w-4" /></a>
+                <h2 class="font-display text-2xl font-bold text-slate-900">{{ __('Dernières veilles') }}</h2>
+                <a href="{{ route('articles.index') }}" class="inline-flex items-center gap-1 text-sm font-semibold text-primary-600 hover:text-primary-700">{{ __('Toute la veille') }} <x-icon name="arrow-right" class="h-4 w-4" /></a>
             </div>
             <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 @foreach ($articles as $article)
@@ -208,8 +208,8 @@
     @if ($recommendations->isNotEmpty())
         <section class="mx-auto max-w-6xl px-4 pt-16 sm:px-6">
             <div class="mb-6 flex items-end justify-between gap-4">
-                <h2 class="font-display text-2xl font-bold text-slate-900">Ils me recommandent</h2>
-                <a href="{{ route('recommendations.index') }}" class="inline-flex items-center gap-1 text-sm font-semibold text-primary-600 hover:text-primary-700">Toutes les recommandations <x-icon name="arrow-right" class="h-4 w-4" /></a>
+                <h2 class="font-display text-2xl font-bold text-slate-900">{{ __('Ils me recommandent') }}</h2>
+                <a href="{{ route('recommendations.index') }}" class="inline-flex items-center gap-1 text-sm font-semibold text-primary-600 hover:text-primary-700">{{ __('Toutes les recommandations') }} <x-icon name="arrow-right" class="h-4 w-4" /></a>
             </div>
             <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
                 @foreach ($recommendations as $recommendation)
@@ -223,10 +223,10 @@
         <section class="mx-auto max-w-6xl px-4 pt-16 sm:px-6">
             <div class="flex flex-col items-start justify-between gap-6 rounded-3xl bg-gradient-to-r from-primary-600 to-accent-600 p-8 text-white sm:flex-row sm:items-center sm:p-12">
                 <div>
-                    <h2 class="font-display text-2xl font-bold sm:text-3xl">Travaillons ensemble</h2>
-                    <p class="mt-2 text-primary-100">Une question, un projet, une opportunité ? Je vous réponds rapidement.</p>
+                    <h2 class="font-display text-2xl font-bold sm:text-3xl">{{ __('Travaillons ensemble') }}</h2>
+                    <p class="mt-2 text-primary-100">{{ __('Une question, un projet, une opportunité ? Je vous réponds rapidement.') }}</p>
                 </div>
-                <a href="{{ route('contact.show') }}" class="btn flex-none bg-white px-6 py-3 text-primary-700 hover:bg-primary-50">Me contacter <x-icon name="arrow-right" class="h-4 w-4" /></a>
+                <a href="{{ route('contact.show') }}" class="btn flex-none bg-white px-6 py-3 text-primary-700 hover:bg-primary-50">{{ __('Me contacter') }} <x-icon name="arrow-right" class="h-4 w-4" /></a>
             </div>
         </section>
     @endif

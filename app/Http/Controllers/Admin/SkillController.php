@@ -7,10 +7,13 @@ use App\Models\Skill;
 use App\Models\SkillCategory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use App\Http\Controllers\Admin\Concerns\HandlesTranslations;
 use Illuminate\View\View;
 
 class SkillController extends Controller
 {
+    use HandlesTranslations;
+
     public function index(): View
     {
         return view('admin.skills.index', [
@@ -29,7 +32,7 @@ class SkillController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        Skill::create($this->validated($request));
+        $this->syncTranslations($request, Skill::create($this->validated($request)));
 
         return redirect()->route('admin.competences.index')->with('success', 'Compétence ajoutée.');
     }
@@ -45,6 +48,7 @@ class SkillController extends Controller
     public function update(Request $request, Skill $skill): RedirectResponse
     {
         $skill->update($this->validated($request));
+        $this->syncTranslations($request, $skill);
 
         return redirect()->route('admin.competences.index')->with('success', 'Compétence mise à jour.');
     }

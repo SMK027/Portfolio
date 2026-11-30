@@ -13,7 +13,7 @@
                             <div class="flex flex-wrap items-center gap-2 text-sm">
                                 <span class="inline-flex items-center gap-1 font-medium text-primary-700">
                                     <x-icon name="calendar" class="h-4 w-4" />
-                                    {{ $experience->formatDate($experience->start_date) }} — {{ $experience->formatDate($experience->end_date) ?? 'aujourd\'hui' }}
+                                    {{ $experience->formatDate($experience->start_date) }} — {{ $experience->formatDate($experience->end_date) ?? __('aujourd\'hui') }}
                                 </span>
                                 @if ($experience->contract_type)<span class="badge-primary">{{ $experience->contract_type }}</span>@endif
                                 @if ($experience->isOngoing())<span class="badge-green">En poste</span>@endif

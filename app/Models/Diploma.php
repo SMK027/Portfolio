@@ -11,7 +11,11 @@ use Illuminate\Database\Eloquent\Model;
 #[Fillable(['title', 'institution', 'level', 'mention', 'obtained_at', 'description', 'position'])]
 class Diploma extends Model
 {
-    use Auditable, HasDatePrecision;
+    use Auditable, HasDatePrecision, \App\Models\Concerns\HasTranslations;
+
+    /** Champs traduits en anglais (voir HasTranslations). */
+    protected const TRANSLATABLE = ['title' => 'text', 'mention' => 'text', 'description' => 'textarea'];
+
 
     protected function casts(): array
     {

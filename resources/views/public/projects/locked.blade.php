@@ -6,15 +6,15 @@
         </a>
         <div class="card mt-6 p-6">
             <h1 class="font-display text-2xl font-bold tracking-tight text-slate-900">{{ $project->title }}</h1>
-            <p class="mt-2 text-sm text-slate-600">Ce projet est protégé. Saisissez le mot de passe pour le consulter.</p>
+            <p class="mt-2 text-sm text-slate-600">{{ __('Ce projet est protégé. Saisissez le mot de passe pour le consulter.') }}</p>
             <form method="POST" action="{{ route('projects.unlock', $project) }}" class="mt-5 space-y-4">
                 @csrf
                 <div>
-                    <label for="project-password" class="form-label">Mot de passe</label>
+                    <label for="project-password" class="form-label">{{ __('Mot de passe') }}</label>
                     <input id="project-password" type="password" name="password" class="form-input" required autofocus autocomplete="current-password">
                     @error('password')<p class="form-error">{{ $message }}</p>@enderror
                 </div>
-                <button type="submit" class="btn-primary w-full">Accéder au projet</button>
+                <button type="submit" class="btn-primary w-full">{{ __('Accéder au projet') }}</button>
             </form>
         </div>
     </section>

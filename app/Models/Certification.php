@@ -15,7 +15,11 @@ use Illuminate\Support\Facades\Storage;
 ])]
 class Certification extends Model
 {
-    use Auditable, HasDatePrecision;
+    use Auditable, HasDatePrecision, \App\Models\Concerns\HasTranslations;
+
+    /** Champs traduits en anglais (voir HasTranslations). */
+    protected const TRANSLATABLE = ['name' => 'text', 'description' => 'textarea'];
+
 
     protected function casts(): array
     {

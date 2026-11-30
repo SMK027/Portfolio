@@ -8,11 +8,12 @@ use App\Models\Theme;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use App\Http\Controllers\Admin\Concerns\HandlesTranslations;
 use Illuminate\View\View;
 
 class ThemeController extends Controller
 {
-    use HandlesUploads;
+    use HandlesUploads, HandlesTranslations;
 
     public function index(): View
     {
@@ -30,6 +31,7 @@ class ThemeController extends Controller
     {
         $theme = new Theme;
         $theme->fill($this->validated($request, $theme))->save();
+        $this->syncTranslations($request, $theme);
 
         return redirect()->route('admin.themes.index')->with('success', 'Thème ajouté.');
     }
@@ -56,6 +58,7 @@ class ThemeController extends Controller
     public function update(Request $request, Theme $theme): RedirectResponse
     {
         $theme->update($this->validated($request, $theme));
+        $this->syncTranslations($request, $theme);
 
         return redirect()->route('admin.themes.index')->with('success', 'Thème mis à jour.');
     }

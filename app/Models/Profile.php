@@ -14,7 +14,11 @@ use Illuminate\Support\Facades\Storage;
 ])]
 class Profile extends Model
 {
-    use Auditable;
+    use Auditable, \App\Models\Concerns\HasTranslations;
+
+    /** Champs traduits en anglais (voir HasTranslations). */
+    protected const TRANSLATABLE = ['headline' => 'text', 'location' => 'text', 'about' => 'rich'];
+
 
     /** Politiques de téléchargement du CV. */
     public const CV_PUBLIC = 'public';

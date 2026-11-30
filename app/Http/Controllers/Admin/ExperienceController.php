@@ -8,11 +8,12 @@ use App\Http\Controllers\Controller;
 use App\Models\Experience;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use App\Http\Controllers\Admin\Concerns\HandlesTranslations;
 use Illuminate\View\View;
 
 class ExperienceController extends Controller
 {
-    use HandlesRichText, ValidatesPreciseDates;
+    use HandlesRichText, ValidatesPreciseDates, HandlesTranslations;
 
     public function index(): View
     {
@@ -26,7 +27,7 @@ class ExperienceController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        Experience::create($this->validated($request));
+        $this->syncTranslations($request, Experience::create($this->validated($request)));
 
         return redirect()->route('admin.experiences.index')->with('success', 'Expérience ajoutée.');
     }
@@ -39,6 +40,7 @@ class ExperienceController extends Controller
     public function update(Request $request, Experience $experience): RedirectResponse
     {
         $experience->update($this->validated($request));
+        $this->syncTranslations($request, $experience);
 
         return redirect()->route('admin.experiences.index')->with('success', 'Expérience mise à jour.');
     }

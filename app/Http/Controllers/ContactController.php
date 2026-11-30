@@ -50,7 +50,7 @@ class ContactController extends Controller
     {
         if (! $recaptcha->verify($request->input('recaptcha_token'), 'contact', $request->ip())) {
             throw ValidationException::withMessages([
-                'recaptcha' => 'La vérification anti-robot a échoué. Rechargez la page et réessayez.',
+                'recaptcha' => __('La vérification anti-robot a échoué. Rechargez la page et réessayez.'),
             ]);
         }
 
@@ -92,16 +92,16 @@ class ContactController extends Controller
         $verification = $this->pending($request);
         if (! $verification) {
             return redirect()->route('contact.show')
-                ->with('error', 'Votre demande a expiré : merci de remplir à nouveau le formulaire.');
+                ->with('error', __('Votre demande a expiré : merci de remplir à nouveau le formulaire.'));
         }
 
         $code = preg_replace('/\D/', '', (string) $request->input('code'));
         if (strlen($code) !== 6) {
-            throw ValidationException::withMessages(['code' => 'Saisissez le code à 6 chiffres reçu par e-mail.']);
+            throw ValidationException::withMessages(['code' => __('Saisissez le code à 6 chiffres reçu par e-mail.')]);
         }
 
         if (! $verification->isUsable()) {
-            throw ValidationException::withMessages(['code' => 'Ce code a expiré ou a été trop souvent mal saisi : demandez-en un nouveau.']);
+            throw ValidationException::withMessages(['code' => __('Ce code a expiré ou a été trop souvent mal saisi : demandez-en un nouveau.')]);
         }
 
         if (! $verification->matches($code)) {
@@ -122,7 +122,7 @@ class ContactController extends Controller
         $verification = $this->pending($request);
         if (! $verification) {
             return redirect()->route('contact.show')
-                ->with('error', 'Votre demande a expiré : merci de remplir à nouveau le formulaire.');
+                ->with('error', __('Votre demande a expiré : merci de remplir à nouveau le formulaire.'));
         }
 
         $data = $request->validate([
@@ -201,7 +201,7 @@ class ContactController extends Controller
         $verification = $this->pending($request);
         if (! $verification) {
             return redirect()->route('contact.show')
-                ->with('error', 'Votre demande a expiré : merci de remplir à nouveau le formulaire.');
+                ->with('error', __('Votre demande a expiré : merci de remplir à nouveau le formulaire.'));
         }
 
         $this->ensureNotBlocked($request->ip(), $verification->email, 'code');
@@ -218,7 +218,7 @@ class ContactController extends Controller
         $request->session()->put(self::SESSION_KEY, $new->id);
 
         return redirect()->route('contact.verification')
-            ->with('success', 'Un nouveau code vient de vous être envoyé.');
+            ->with('success', __('Un nouveau code vient de vous être envoyé.'));
     }
 
     private function pending(Request $request): ?ContactVerification

@@ -36,7 +36,17 @@
     <meta property="og:type" content="{{ $type }}">
     <meta property="og:url" content="{{ $canonical }}">
     <meta property="og:site_name" content="{{ $siteName }}">
-    <meta property="og:locale" content="{{ str_replace('-', '_', config('app.locale')) === 'fr' ? 'fr_FR' : config('app.locale') }}">
+    <meta property="og:locale" content="{{ app()->getLocale() === 'en' ? 'en_GB' : 'fr_FR' }}">
+    @php
+        $altFr = \App\Http\Middleware\SetLocaleFromUrl::alternateUrl(request(), 'fr');
+        $altEn = \App\Http\Middleware\SetLocaleFromUrl::alternateUrl(request(), 'en');
+    @endphp
+    @if ($altFr && $altEn)
+        <link rel="alternate" hreflang="fr" href="{{ $altFr }}">
+        <link rel="alternate" hreflang="en" href="{{ $altEn }}">
+        <link rel="alternate" hreflang="x-default" href="{{ $altFr }}">
+        <meta property="og:locale:alternate" content="{{ app()->getLocale() === 'en' ? 'fr_FR' : 'en_GB' }}">
+    @endif
     <meta name="twitter:card" content="{{ $image ? 'summary_large_image' : 'summary' }}">
     @if ($image)
         <meta property="og:image" content="{{ url($image) }}">
@@ -63,7 +73,7 @@
 </head>
 <body class="flex min-h-full flex-col bg-slate-50 font-sans text-slate-800 antialiased" data-terminal-url="{{ route('terminal') }}" @if ($achievementsEnabled) data-achievements-url="{{ route('achievements.event') }}" @endif @guest data-service-worker="{{ asset('sw.js') }}" @endguest
       @if ($pageViewId = request()->attributes->get('page_view_uuid')) data-page-view="{{ $pageViewId }}" data-page-view-url="{{ route('stats.duration') }}" @endif>
-    <a href="#contenu" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:shadow">Aller au contenu</a>
+    <a href="#contenu" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:shadow">{{ __('Aller au contenu') }}</a>
 
     @if ($maintenance && ! $isAdmin && auth()->user()?->hasPanelPermission('maintenance.bypass'))
         <div class="bg-amber-400 px-4 py-2 text-center text-xs font-medium text-amber-950">
@@ -106,7 +116,7 @@
     @endif
 
     <header x-data="{ open: false }" class="sticky top-0 z-40 border-b border-slate-200/80 bg-white/85 backdrop-blur" @keydown.escape.window="open = false">
-        <nav class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6" aria-label="Navigation principale">
+        <nav class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6" aria-label="{{ __('Navigation principale') }}">
             <a href="{{ $homePage?->isAccessibleBy(auth()->user()) ? route('home') : ($navPages->first()?->url() ?? '#') }}" class="flex min-w-0 items-center gap-3">
                 @if ($siteProfile->photoUrl())
                     <img src="{{ $siteProfile->photoUrl() }}" alt="" decoding="async" width="36" height="36" class="h-9 w-9 flex-none rounded-full object-cover ring-2 ring-primary-100">
@@ -118,7 +128,7 @@
 
             @php
                 $isActive = fn ($p) => request()->routeIs(\Illuminate\Support\Str::beforeLast($p->routeName(), '.').'*');
-                $privateDot = '<span class="h-1.5 w-1.5 flex-none rounded-full bg-amber-400" title="Page privée (visible par les administrateurs)" aria-label="page privée"></span>';
+                $privateDot = '<span class="h-1.5 w-1.5 flex-none rounded-full bg-amber-400" title="'.e(__('Page privée (visible par les administrateurs)')).'" aria-label="'.e(__('page privée')).'"></span>';
             @endphp
             <div class="hidden min-w-0 items-center gap-0.5 lg:flex">
                 @foreach ($navGroups as $label => $pages)
@@ -142,7 +152,7 @@
                                         'bg-primary-50 text-primary-700' => $groupActive,
                                         'text-slate-600 hover:bg-slate-100 hover:text-slate-900' => ! $groupActive,
                                     ])>
-                                {{ $label }}
+                                {{ __($label) }}
                                 <span class="transition" :class="menu && 'rotate-90'"><x-icon name="chevron-right" class="h-3.5 w-3.5" /></span>
                             </button>
                             <div x-show="menu" x-cloak x-transition.origin.top.left class="absolute left-0 top-full z-50 pt-1">
@@ -170,10 +180,17 @@
             {{-- Thème clair / sombre --}}
             <button type="button" x-data="{ dark: document.documentElement.classList.contains('dark') }"
                     @click="dark = ! dark; document.documentElement.classList.toggle('dark', dark); try { localStorage.setItem('theme', dark ? 'dark' : 'light') } catch (e) {}; $dispatch('achievement-event', 'theme_toggled')"
-                    class="rounded-lg p-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900" :aria-label="dark ? 'Passer en mode clair' : 'Passer en mode sombre'" :title="dark ? 'Mode clair' : 'Mode sombre'">
+                    class="rounded-lg p-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900" :aria-label="dark ? @js(__('Passer en mode clair')) : @js(__('Passer en mode sombre'))" :title="dark ? @js(__('Mode clair')) : @js(__('Mode sombre'))">
                 <x-icon name="moon" class="h-5 w-5" x-show="! dark" />
                 <x-icon name="sun" class="h-5 w-5" x-show="dark" x-cloak />
             </button>
+            {{-- Langue : même page dans l'autre langue --}}
+            @if ($altFr && $altEn)
+                @php $otherEn = app()->getLocale() !== 'en'; @endphp
+                <a href="{{ $otherEn ? $altEn : $altFr }}" hreflang="{{ $otherEn ? 'en' : 'fr' }}" lang="{{ $otherEn ? 'en' : 'fr' }}"
+                   class="rounded-lg px-2 py-2 text-xs font-bold uppercase tracking-wide text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                   title="{{ $otherEn ? 'English version' : 'Version française' }}" aria-label="{{ $otherEn ? 'English version' : 'Version française' }}">{{ $otherEn ? 'EN' : 'FR' }}</a>
+            @endif
             {{-- Préférences d'accessibilité --}}
             <div class="relative" x-data="{
                     show: false,
@@ -198,11 +215,11 @@
                 </div>
             </div>
             {{-- Recherche globale (Ctrl+K ou /) --}}
-            <button type="button" @click="$dispatch('open-search')" class="inline-flex items-center gap-2 rounded-lg p-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900" aria-label="Rechercher (Ctrl+K)" title="Rechercher (Ctrl+K)">
+            <button type="button" @click="$dispatch('open-search')" class="inline-flex items-center gap-2 rounded-lg p-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900" aria-label="{{ __('Rechercher (Ctrl+K)') }}" title="{{ __('Rechercher (Ctrl+K)') }}">
                 <x-icon name="search" class="h-5 w-5" />
             </button>
             <button type="button" @click="open = !open" class="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
-                    :aria-expanded="open.toString()" aria-controls="menu-mobile" aria-label="Ouvrir le menu">
+                    :aria-expanded="open.toString()" aria-controls="menu-mobile" aria-label="{{ __('Ouvrir le menu') }}">
                 <x-icon name="menu" class="h-6 w-6" x-show="!open" />
                 <x-icon name="x" class="h-6 w-6" x-show="open" x-cloak />
             </button>
@@ -250,14 +267,14 @@
             <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-4 text-xs text-slate-400 sm:px-6">
                 <span>© {{ now()->year }} {{ $siteName }}</span>
                 @if ($achievementsEnabled)
-                    <a href="{{ route('achievements.index') }}" class="inline-flex items-center gap-1 hover:text-slate-600"><x-icon name="trophy" class="h-3.5 w-3.5" /> Succès</a>
+                    <a href="{{ route('achievements.index') }}" class="inline-flex items-center gap-1 hover:text-slate-600"><x-icon name="trophy" class="h-3.5 w-3.5" /> {{ __('Succès') }}</a>
                 @endif
                 <a href="{{ route('status') }}" class="inline-flex items-center gap-1 hover:text-slate-600"><span class="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true"></span> {{ __('Statut') }}</a>
-                <a href="{{ route('terminal') }}" class="font-mono hover:text-slate-600" title="Mode terminal (touche ² ou `)">&gt;_ terminal</a>
-                <button type="button" class="hover:text-slate-600" @click="$dispatch('cookie-consent-open')" x-data>Gérer les cookies</button>
+                <a href="{{ route('terminal') }}" class="font-mono hover:text-slate-600" title="{{ __('Mode terminal (touche ² ou `)') }}">&gt;_ terminal</a>
+                <button type="button" class="hover:text-slate-600" @click="$dispatch('cookie-consent-open')" x-data>{{ __('Gérer les cookies') }}</button>
                 {{-- Masqué quand l'adresse de connexion est personnalisée (App\Services\LoginPath) --}}
                 @if (auth()->guest() && ! \App\Services\LoginPath::isCustom())
-                    <a href="{{ route('login') }}" class="hover:text-slate-600">Espace administrateur</a>
+                    <a href="{{ route('login') }}" class="hover:text-slate-600">{{ __('Espace administrateur') }}</a>
                 @endif
             </div>
         </div>

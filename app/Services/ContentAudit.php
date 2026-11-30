@@ -33,6 +33,7 @@ class ContentAudit
         $this->articles();
         $this->experiences();
         $this->recommendations();
+        $this->translations();
 
         $checks = collect($this->checks);
         $total = $checks->sum('weight');
@@ -105,6 +106,25 @@ class ContentAudit
             $text = is_array($experience->description) ? json_encode($experience->description) : (string) $experience->description;
             $this->check('Expériences', "« {$experience->title} » : décrire les missions", Str::length(strip_tags($text)) >= 60,
                 route('admin.experiences.edit', $experience));
+        }
+    }
+
+    /** Version anglaise : profil, pages, projets et articles publics. */
+    private function translations(): void
+    {
+        $group = 'Version anglaise';
+        $profile = Profile::current();
+        $this->check($group, 'Traduire la présentation (titre, à propos)', $profile->translationCompleteness() === 100, route('admin.profile.edit'), 2);
+
+        $untranslatedPages = Page::allOrdered()->whereIn('status', [Page::PUBLIC, Page::UNLISTED])
+            ->filter(fn (Page $p) => blank($p->translation('title')) && __($p->getRawOriginal('title')) === $p->getRawOriginal('title'));
+        $this->check($group, 'Traduire le titre des pages : '.$untranslatedPages->pluck('title')->join(', '), $untranslatedPages->isEmpty(), route('admin.pages.index'));
+
+        foreach (Project::listed()->get() as $project) {
+            $this->check($group, "Projet « {$project->title} » : traduire le titre et la description", $project->translationCompleteness() === 100, route('admin.projets.edit', $project));
+        }
+        foreach (Article::published()->get() as $article) {
+            $this->check($group, "Article « {$article->title} » : traduire", $article->translationCompleteness() === 100, route('admin.articles.edit', $article));
         }
     }
 

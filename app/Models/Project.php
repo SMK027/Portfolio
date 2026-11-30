@@ -18,7 +18,11 @@ use Illuminate\Support\Str;
 #[Fillable(['title', 'status', 'published_on', 'description', 'description_editor', 'description_markdown', 'thumbnail_file_id'])]
 class Project extends Model
 {
-    use Auditable, HasAccessPassword, HasUniqueSlug;
+    use Auditable, HasAccessPassword, HasUniqueSlug, \App\Models\Concerns\HasTranslations;
+
+    /** Champs traduits en anglais (voir HasTranslations). */
+    protected const TRANSLATABLE = ['title' => 'text', 'description' => 'rich'];
+
 
     public const PUBLIC = 'public';
     public const PASSWORD = 'password';

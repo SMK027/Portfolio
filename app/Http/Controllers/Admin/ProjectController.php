@@ -13,11 +13,12 @@ use App\Services\AuditTrail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use App\Http\Controllers\Admin\Concerns\HandlesTranslations;
 use Illuminate\View\View;
 
 class ProjectController extends Controller
 {
-    use HandlesRichText, StoresAttachments;
+    use HandlesRichText, StoresAttachments, HandlesTranslations;
 
     public function index(Request $request): View
     {
@@ -116,6 +117,7 @@ class ProjectController extends Controller
             $project->password = $data['password'];
         }
         $project->save();
+        $this->syncTranslations($request, $project);
 
         $project->skills()->sync($data['skills'] ?? []);
         $project->themes()->sync($data['themes'] ?? []);

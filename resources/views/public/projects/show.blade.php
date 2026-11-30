@@ -1,7 +1,7 @@
 <x-public-layout :page="$page" :title="$project->title" :description="$project->excerpt(160)" :image="route('og.project', $project)">
     @unless ($project->isListed())@push('head')<meta name="robots" content="noindex">@endpush @endunless
     @if ($project->status !== 'public' && \App\Models\Project::bypasses(auth()->user()))
-        <div class="bg-amber-50 px-4 py-2 text-center text-sm text-amber-800">Aperçu administrateur — statut : <strong>{{ $project->statusLabel() }}</strong></div>
+        <div class="bg-amber-50 px-4 py-2 text-center text-sm text-amber-800">{{ __('Aperçu administrateur — statut :') }} <strong>{{ $project->statusLabel() }}</strong></div>
     @endif
     <article>
         <header class="border-b border-slate-200 bg-white">
@@ -12,7 +12,7 @@
                 <h1 class="mt-4 font-display text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">{{ $project->title }}</h1>
                 <div class="mt-4 flex flex-wrap items-center gap-3 text-sm text-slate-500">
                     <span class="inline-flex items-center gap-1.5"><x-icon name="calendar" class="h-4 w-4" />
-                        <time datetime="{{ $project->published_on->toDateString() }}">{{ $project->published_on->translatedFormat('j F Y') }}</time>
+                        <time datetime="{{ $project->published_on->toDateString() }}">{{ $project->published_on->translatedFormat(__('j F Y')) }}</time>
                     </span>
                     @foreach ($project->themes as $theme)
                         <a href="{{ route('projects.theme', $theme) }}" class="badge-primary hover:bg-primary-100">{{ $theme->name }}</a>
@@ -28,13 +28,13 @@
                 @endif
 
                 <section>
-                    <h2 class="sr-only">Description</h2>
+                    <h2 class="sr-only">{{ __('Description') }}</h2>
                     <div class="editor-content">@editorjs($project->description)</div>
                 </section>
 
                 @if ($project->documents()->isNotEmpty())
                     <section>
-                        <h2 class="mb-4 font-display text-xl font-semibold text-slate-900">Documents</h2>
+                        <h2 class="mb-4 font-display text-xl font-semibold text-slate-900">{{ __('Documents') }}</h2>
                         <x-file-list :documents="$project->documents()" />
                     </section>
                 @endif
@@ -43,7 +43,7 @@
             <aside class="space-y-6">
                 @if ($project->links->isNotEmpty())
                     <section class="card p-5">
-                        <h2 class="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">Liens</h2>
+                        <h2 class="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">{{ __('Liens') }}</h2>
                         <ul class="space-y-2">
                             @foreach ($project->links as $link)
                                 <li>
@@ -67,16 +67,16 @@
                             <a href="{{ $repo['url'] }}" target="_blank" rel="noopener noreferrer" class="flex items-center gap-2 font-semibold text-slate-900 hover:text-primary-700">
                                 <x-icon name="github" class="h-5 w-5 flex-none" /> <span class="min-w-0 truncate">{{ $repo['name'] }}</span>
                             </a>
-                            @if ($repo['archived'])<span class="badge-amber mt-2">Archivé</span>@endif
+                            @if ($repo['archived'])<span class="badge-amber mt-2">{{ __('Archivé') }}</span>@endif
                             @if ($repo['description'])<p class="mt-2 text-sm text-slate-600">{{ $repo['description'] }}</p>@endif
                             <dl class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-600">
-                                <div class="flex items-center gap-1" title="Étoiles"><dt class="sr-only">Étoiles</dt><span aria-hidden="true">★</span><dd>{{ number_format($repo['stars'], 0, ',', ' ') }}</dd></div>
+                                <div class="flex items-center gap-1" title="{{ __('Étoiles') }}"><dt class="sr-only">{{ __('Étoiles') }}</dt><span aria-hidden="true">★</span><dd>{{ number_format($repo['stars'], 0, ',', ' ') }}</dd></div>
                                 <div class="flex items-center gap-1" title="Forks"><dt class="sr-only">Forks</dt><span aria-hidden="true">⑂</span><dd>{{ number_format($repo['forks'], 0, ',', ' ') }}</dd></div>
-                                @if ($repo['language'])<div class="flex items-center gap-1.5"><dt class="sr-only">Langage</dt><span class="h-2.5 w-2.5 rounded-full bg-primary-500" aria-hidden="true"></span><dd>{{ $repo['language'] }}</dd></div>@endif
-                                @if ($repo['license'] && $repo['license'] !== 'NOASSERTION')<div><dt class="sr-only">Licence</dt><dd>{{ $repo['license'] }}</dd></div>@endif
+                                @if ($repo['language'])<div class="flex items-center gap-1.5"><dt class="sr-only">{{ __('Langage') }}</dt><span class="h-2.5 w-2.5 rounded-full bg-primary-500" aria-hidden="true"></span><dd>{{ $repo['language'] }}</dd></div>@endif
+                                @if ($repo['license'] && $repo['license'] !== 'NOASSERTION')<div><dt class="sr-only">{{ __('Licence') }}</dt><dd>{{ $repo['license'] }}</dd></div>@endif
                             </dl>
                             @if ($pushed = \App\Services\GithubRepositories::pushedAt($repo))
-                                <p class="mt-2 text-xs text-slate-500">Dernière activité <time datetime="{{ $pushed->toIso8601String() }}">{{ $pushed->diffForHumans() }}</time></p>
+                                <p class="mt-2 text-xs text-slate-500">{{ __('Dernière activité') }} <time datetime="{{ $pushed->toIso8601String() }}">{{ $pushed->diffForHumans() }}</time></p>
                             @endif
                             @if ($repo['topics'])
                                 <div class="mt-3 flex flex-wrap gap-1.5">
@@ -89,7 +89,7 @@
 
                 @if ($project->skills->isNotEmpty())
                     <section class="card p-5">
-                        <h2 class="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">Compétences mobilisées</h2>
+                        <h2 class="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">{{ __('Compétences mobilisées') }}</h2>
                         <div class="flex flex-wrap gap-2">
                             @foreach ($project->skills as $skill)
                                 @if ($linkSkills)
@@ -104,7 +104,7 @@
 
                 @auth
                     @if (auth()->user()->isAdmin())
-                        <a href="{{ route('admin.projets.edit', $project) }}" class="btn-secondary w-full"><x-icon name="pencil" class="h-4 w-4" /> Modifier ce projet</a>
+                        <a href="{{ route('admin.projets.edit', $project) }}" class="btn-secondary w-full"><x-icon name="pencil" class="h-4 w-4" /> {{ __('Modifier ce projet') }}</a>
                     @endif
                 @endauth
             </aside>

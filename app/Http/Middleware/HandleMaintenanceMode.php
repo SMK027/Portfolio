@@ -21,6 +21,7 @@ class HandleMaintenanceMode
     protected const ALLOWED_PATHS = [
         'double-authentification', 'double-authentification/*', 'logout', 'forgot-password', 'reset-password', 'reset-password/*',
         'admin', 'admin/*', 'supervision', 'robots.txt', 'sitemap.xml', 'statut', 'statut.json', 'veille/apercu/*', 'rendez-vous/annuler/*',
+        'en/statut', 'en/veille/apercu/*', 'en/rendez-vous/annuler/*',
     ];
 
     /**
@@ -30,7 +31,7 @@ class HandleMaintenanceMode
     protected const WRITER_PATHS = [
         'dashboard',              // redirection après connexion
         'profile', 'profile/*',   // « Mon compte » (double authentification comprise)
-        'veille/*/fichiers/*',    // pièces jointes affichées dans l'éditeur et la consultation
+        'veille/*/fichiers/*', 'en/veille/*/fichiers/*', // pièces jointes affichées dans l'éditeur et la consultation
     ];
 
     public function __construct(protected Maintenance $maintenance)

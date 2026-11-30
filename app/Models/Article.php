@@ -21,7 +21,11 @@ use Illuminate\Support\Str;
 ])]
 class Article extends Model
 {
-    use Auditable, HasUniqueSlug;
+    use Auditable, HasUniqueSlug, \App\Models\Concerns\HasTranslations;
+
+    /** Champs traduits en anglais (voir HasTranslations). */
+    protected const TRANSLATABLE = ['title' => 'text', 'excerpt' => 'textarea', 'series' => 'text', 'content' => 'rich'];
+
 
     protected function casts(): array
     {

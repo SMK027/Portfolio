@@ -7,11 +7,12 @@ use App\Http\Controllers\Controller;
 use App\Models\Diploma;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use App\Http\Controllers\Admin\Concerns\HandlesTranslations;
 use Illuminate\View\View;
 
 class DiplomaController extends Controller
 {
-    use ValidatesPreciseDates;
+    use ValidatesPreciseDates, HandlesTranslations;
 
     public function index(): View
     {
@@ -25,7 +26,7 @@ class DiplomaController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        Diploma::create($this->validated($request));
+        $this->syncTranslations($request, Diploma::create($this->validated($request)));
 
         return redirect()->route('admin.diplomes.index')->with('success', 'Diplôme ajouté.');
     }
@@ -38,6 +39,7 @@ class DiplomaController extends Controller
     public function update(Request $request, Diploma $diploma): RedirectResponse
     {
         $diploma->update($this->validated($request));
+        $this->syncTranslations($request, $diploma);
 
         return redirect()->route('admin.diplomes.index')->with('success', 'Diplôme mis à jour.');
     }

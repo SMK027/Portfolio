@@ -9,9 +9,9 @@
                 <p class="text-xs uppercase text-slate-400">{{ $document->extension() }} · {{ $document->humanSize() }}</p>
             </div>
             @if ($document->isPdf())
-                <a href="{{ $document->url() }}" target="_blank" class="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-primary-600" aria-label="Ouvrir {{ $document->original_name }}"><x-icon name="eye" class="h-5 w-5" /></a>
+                <a href="{{ $document->url() }}" target="_blank" class="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-primary-600" aria-label="{{ __('Ouvrir') }} {{ $document->original_name }}"><x-icon name="eye" class="h-5 w-5" /></a>
             @endif
-            <a href="{{ $document->downloadUrl() }}" class="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-primary-600" aria-label="Télécharger {{ $document->original_name }}"><x-icon name="download" class="h-5 w-5" /></a>
+            <a href="{{ $document->downloadUrl() }}" class="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-primary-600" aria-label="{{ __('Télécharger') }} {{ $document->original_name }}"><x-icon name="download" class="h-5 w-5" /></a>
         </li>
     @endforeach
 </ul>
