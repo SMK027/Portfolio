@@ -33,6 +33,7 @@
     <meta name="twitter:card" content="{{ $image ? 'summary_large_image' : 'summary' }}">
     @if ($image)<meta property="og:image" content="{{ url($image) }}">@endif
     <link rel="canonical" href="{{ $canonical }}">
+    @if (\App\Models\Page::isKeyAccessibleBy('veille', auth()->user()))<link rel="alternate" type="application/atom+xml" title="{{ __('Veille') }} — {{ $siteName }}" href="{{ route('articles.feed') }}">@endif
     {{-- Application installable --}}
     <link rel="manifest" href="{{ route('pwa.manifest') }}">
     <meta name="theme-color" content="#4f46e5">

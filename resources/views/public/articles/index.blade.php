@@ -2,6 +2,12 @@
     <x-page-header :page="$page" />
 
     <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+        <p class="-mt-4 mb-6 flex justify-end">
+            <a href="{{ route('articles.feed', $theme ? ['theme' => $theme->slug] : []) }}" class="inline-flex items-center gap-1.5 text-sm font-medium text-orange-600 hover:underline" type="application/atom+xml">
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="6" cy="18" r="2"/><path d="M4 4.5v3a12.5 12.5 0 0 1 12.5 12.5h3A15.5 15.5 0 0 0 4 4.5Zm0 6v3a6.5 6.5 0 0 1 6.5 6.5h3A9.5 9.5 0 0 0 4 10.5Z"/></svg>
+                {{ __('S\'abonner au flux RSS') }}{{ $theme ? ' ('.$theme->name.')' : '' }}
+            </a>
+        </p>
         @if ($themes->isNotEmpty())
             <nav class="mb-10 flex flex-wrap gap-2" aria-label="Filtrer par thème">
                 <a href="{{ route('articles.index') }}" @class([

@@ -75,6 +75,34 @@
             </div>
         </header>
 
+        @php $seriesArticles = $article->seriesArticles(); @endphp
+        @if ($seriesArticles->count() > 1)
+            @php
+                $index = $seriesArticles->search(fn ($a) => $a->id === $article->id);
+                $previousPart = $index !== false && $index > 0 ? $seriesArticles[$index - 1] : null;
+                $nextPart = $index !== false ? $seriesArticles->get($index + 1) : null;
+            @endphp
+            <nav aria-label="{{ __('Série') }}" class="mx-auto mt-8 max-w-3xl px-4 sm:px-6">
+                <details class="rounded-xl border border-primary-200 bg-primary-50/60 p-4 dark:border-primary-900 dark:bg-primary-950/30" @if ($index === false) open @endif>
+                    <summary class="cursor-pointer text-sm font-semibold text-primary-800 dark:text-primary-200">
+                        {{ __('Série') }} « {{ $article->series }} »
+                        @if ($index !== false) — {{ __('partie :n sur :total', ['n' => $index + 1, 'total' => $seriesArticles->count()]) }} @endif
+                    </summary>
+                    <ol class="mt-3 list-decimal space-y-1 pl-6 text-sm">
+                        @foreach ($seriesArticles as $part)
+                            <li>
+                                @if ($part->id === $article->id)
+                                    <strong aria-current="page">{{ $part->title }}</strong>
+                                @else
+                                    <a href="{{ route('articles.show', $part) }}" class="text-primary-700 hover:underline dark:text-primary-300">{{ $part->title }}</a>
+                                @endif
+                            </li>
+                        @endforeach
+                    </ol>
+                </details>
+            </nav>
+        @endif
+
         @php $toc = $article->tableOfContents(); @endphp
         <div @class(['mx-auto px-4 py-12 sm:px-6', 'max-w-3xl' => ! $toc, 'max-w-6xl lg:grid lg:grid-cols-[minmax(0,48rem)_15rem] lg:justify-center lg:gap-12' => $toc])>
         @if ($toc)
@@ -155,9 +183,20 @@
         </div>
     </article>
 
+    @if (isset($previousPart) && ($previousPart || $nextPart))
+        <nav aria-label="{{ __('Navigation dans la série') }}" class="mx-auto mb-12 flex max-w-3xl flex-wrap justify-between gap-4 px-4 sm:px-6">
+            @if ($previousPart)
+                <a href="{{ route('articles.show', $previousPart) }}" rel="prev" class="btn-secondary">← {{ $previousPart->title }}</a>
+            @else <span></span> @endif
+            @if ($nextPart)
+                <a href="{{ route('articles.show', $nextPart) }}" rel="next" class="btn-primary">{{ $nextPart->title }} →</a>
+            @endif
+        </nav>
+    @endif
+
     @if ($related->isNotEmpty())
         <section class="mx-auto max-w-6xl px-4 sm:px-6">
-            <h2 class="mb-5 font-display text-2xl font-bold text-slate-900">Sur le même thème</h2>
+            <h2 class="mb-5 font-display text-2xl font-bold text-slate-900">À lire aussi</h2>
             <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 @foreach ($related as $item)
                     <x-article-card :article="$item" />

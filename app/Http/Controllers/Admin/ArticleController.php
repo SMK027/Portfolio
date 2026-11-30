@@ -200,6 +200,8 @@ class ArticleController extends Controller
         $data = $request->validate([
             'title'        => ['required', 'string', 'max:255'],
             'excerpt'      => ['nullable', 'string', 'max:500'],
+            'series'       => ['nullable', 'string', 'max:120'],
+            'series_position' => ['nullable', 'integer', 'min:1', 'max:999'],
             'coauthors'    => ['nullable', 'array'],
             'coauthors.*'  => ['integer', 'exists:users,id', Rule::notIn([$authorId])],
             'themes'       => ['nullable', 'array'],
@@ -223,6 +225,8 @@ class ArticleController extends Controller
         $values = [
             'title'          => $data['title'],
             'excerpt'        => $data['excerpt'] ?? null,
+            'series'         => filled($data['series'] ?? null) ? trim($data['series']) : null,
+            'series_position' => filled($data['series'] ?? null) ? ($data['series_position'] ?? null) : null,
             ...$this->richText($request, 'content', false, 'contenu'),
             'author_id'      => $authorId,
             'thumbnail_path' => $this->syncPublicFile($request, 'thumbnail', $article->thumbnail_path, 'articles'),

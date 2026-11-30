@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 #[Fillable([
-    'title', 'excerpt', 'content', 'content_editor', 'content_markdown', 'thumbnail_path', 'author_id', 'is_pinned', 'published_at',
+    'title', 'excerpt', 'series', 'series_position', 'content', 'content_editor', 'content_markdown', 'thumbnail_path', 'author_id', 'is_pinned', 'published_at',
     'review_status', 'submitted_at', 'review_note', 'reviewed_by', 'reviewed_at',
 ])]
 class Article extends Model
@@ -246,6 +246,31 @@ class Article extends Model
     public static function findByPreviewToken(string $token): ?self
     {
         return static::where('preview_token', $token)->where('preview_expires_at', '>', now())->first();
+    }
+
+    /**
+     * Articles publiés de la même série, dans l'ordre de lecture (l'article courant inclus).
+     *
+     * @return \Illuminate\Database\Eloquent\Collection<int, Article>
+     */
+    public function seriesArticles(): \Illuminate\Database\Eloquent\Collection
+    {
+        if (blank($this->series)) {
+            return new \Illuminate\Database\Eloquent\Collection;
+        }
+
+        return static::published()
+            ->where('series', $this->series)
+            ->orderByRaw('series_position is null')
+            ->orderBy('series_position')
+            ->orderBy('published_at')
+            ->get(['id', 'title', 'slug', 'series', 'series_position', 'published_at']);
+    }
+
+    /** Noms de séries déjà utilisés (suggestions dans le formulaire). */
+    public static function seriesNames(): \Illuminate\Support\Collection
+    {
+        return static::whereNotNull('series')->distinct()->orderBy('series')->pluck('series');
     }
 
     public function readingTime(): int

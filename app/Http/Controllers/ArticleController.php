@@ -60,12 +60,30 @@ class ArticleController extends Controller
             'reactions' => $article->isPublished()
                 ? \App\Models\ArticleReaction::summaryFor($article, \App\Models\ArticleReaction::visitorFor($request))
                 : null,
-            'related' => Article::published()
-                ->whereKeyNot($article->id)
-                ->whereHas('themes', fn ($q) => $q->whereIn('themes.id', $article->themes->pluck('id')))
-                ->forListing()
-                ->limit(3)
-                ->get(),
+            'related' => $this->related($article),
         ]);
+    }
+
+    /** Articles du même thème, complétés par les plus récents s'il en manque. */
+    private function related(Article $article)
+    {
+        $sameTheme = Article::published()
+            ->whereKeyNot($article->id)
+            ->whereHas('themes', fn ($q) => $q->whereIn('themes.id', $article->themes->pluck('id')))
+            ->forListing()
+            ->limit(3)
+            ->get();
+
+        if ($sameTheme->count() >= 3) {
+            return $sameTheme;
+        }
+
+        return $sameTheme->concat(
+            Article::published()
+                ->whereKeyNot([$article->id, ...$sameTheme->pluck('id')])
+                ->orderByDesc('published_at')
+                ->limit(3 - $sameTheme->count())
+                ->get()
+        );
     }
 }
