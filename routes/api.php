@@ -22,6 +22,9 @@ Route::prefix('v1')->middleware('auth.service')->group(function () {
         'token'       => $request->attributes->get('service_token')->name,
     ]]));
 
+    // Audits qualité envoyés par l'intégration continue
+    Route::post('/quality-audits', [Api\QualityAuditController::class, 'store'])->middleware('service.can:audits.write');
+
     // Articles de veille
     Route::get('/articles', [Api\ArticleController::class, 'index'])->middleware('service.can:articles.read');
     Route::get('/articles/{article:id}', [Api\ArticleController::class, 'show'])->middleware('service.can:articles.read');

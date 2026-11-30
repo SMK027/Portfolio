@@ -84,6 +84,9 @@ final class ServicePermissions
             'seo.read'  => 'Consulter les réglages de référencement',
             'seo.write' => 'Modifier le référencement (indexation par les moteurs)',
         ],
+        'Audits qualité' => [
+            'audits.write' => 'Envoyer les résultats des audits Lighthouse et axe (intégration continue)',
+        ],
         'Maintenance' => [
             'maintenance.read'   => 'Consulter l\'état du mode maintenance',
             'maintenance.manage' => 'Activer, programmer et désactiver le mode maintenance',

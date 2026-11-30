@@ -1,0 +1,85 @@
+# Audit qualité du site en production : Lighthouse (performance, accessibilité,
+# bonnes pratiques, SEO) et axe (violations d'accessibilité WCAG).
+# Les scores sont envoyés au site (Administration → Audits qualité) pour l'historique.
+#
+# Secrets du dépôt :
+#   AUDIT_BASE_URL   adresse publique du site (ex. https://exemple.fr)
+#   AUDIT_API_TOKEN  jeton d'un compte de service ayant l'autorisation audits.write (facultatif)
+name: Audit qualité
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '0 6 * * 1'   # chaque lundi à 6 h (UTC)
+  workflow_dispatch:
+
+concurrency:
+  group: audit-qualite
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      AUDIT_BASE_URL: ${{ secrets.AUDIT_BASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Vérification de la configuration
+        run: |
+          if [ -z "$AUDIT_BASE_URL" ]; then echo "::warning::Secret AUDIT_BASE_URL absent : audit ignoré."; echo "SKIP=1" >> "$GITHUB_ENV"; fi
+
+      # Laisse le temps au déploiement déclenché par le même push de se terminer.
+      - name: Attente du site
+        if: env.SKIP != '1'
+        run: |
+          [ "${{ github.event_name }}" = "push" ] && sleep 180
+          for i in $(seq 1 20); do curl -fsS -o /dev/null "$AUDIT_BASE_URL/statut.json" && exit 0; sleep 15; done
+          echo "::error::Site injoignable" && exit 1
+
+      - name: Liste des URL
+        if: env.SKIP != '1'
+        run: |
+          grep -v '^\s*#' scripts/audit/urls.txt | sed '/^\s*$/d' | sed "s#^#${AUDIT_BASE_URL%/}#" > urls.list
+          cat urls.list
+
+      - name: Lighthouse
+        if: env.SKIP != '1'
+        run: |
+          npx --yes @lhci/cli@0.14 collect $(sed 's/^/--url=/' urls.list | tr '\n' ' ') --numberOfRuns=3 \
+            --settings.chromeFlags="--no-sandbox --headless=new" --settings.preset=desktop
+          npx --yes @lhci/cli@0.14 upload --target=temporary-public-storage | tee lhci-upload.log || true
+          node -e "const l=require('fs').existsSync('.lighthouseci/links.json')?require('./.lighthouseci/links.json'):{};console.log('LHCI_LINKS='+JSON.stringify(l))" >> "$GITHUB_ENV"
+
+      - name: axe
+        if: env.SKIP != '1'
+        run: |
+          npx --yes browser-driver-manager install chrome
+          mkdir -p axe
+          i=0
+          while read -r url; do
+            i=$((i+1))
+            npx --yes @axe-core/cli@4 "$url" --tags wcag2a,wcag2aa,wcag21aa,wcag22aa --save "axe-$i.json" --dir axe --chrome-options="no-sandbox,headless=new" || true
+          done < urls.list
+
+      - name: Envoi des résultats
+        if: env.SKIP != '1'
+        env:
+          AUDIT_API_TOKEN: ${{ secrets.AUDIT_API_TOKEN }}
+        run: node scripts/audit/collect.mjs
+
+      - name: Rapports
+        if: always() && env.SKIP != '1'
+        uses: actions/upload-artifact@v4
+        with:
+          name: audit-qualite
+          path: |
+            .lighthouseci/
+            axe/
+            audit-summary.json
+          retention-days: 30

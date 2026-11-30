@@ -385,6 +385,7 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
     Route::get('/pages', [Admin\PageController::class, 'index'])->middleware($panel('pages.read|pages.write'))->name('pages.index');
     Route::put('/pages', [Admin\PageController::class, 'update'])->middleware($panel('pages.write'))->name('pages.update');
 
+    Route::get('/audits-qualite', Admin\QualityAuditController::class)->middleware($panel('seo.read|seo.write'))->name('quality-audits');
     Route::get('/completude', Admin\ContentAuditController::class)->middleware($panel('seo.read|seo.write'))->name('content-audit');
     Route::get('/referencement', [Admin\SeoController::class, 'edit'])->middleware($panel('seo.read|seo.write'))->name('seo.edit');
     Route::put('/referencement', [Admin\SeoController::class, 'update'])->middleware($panel('seo.write'))->name('seo.update');

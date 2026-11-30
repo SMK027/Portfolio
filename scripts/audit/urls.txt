@@ -1,0 +1,8 @@
+# Chemins audités (relatifs à AUDIT_BASE_URL), un par ligne.
+/
+/projets
+/veille
+/competences
+/experiences
+/contact
+/statut
