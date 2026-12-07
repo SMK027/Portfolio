@@ -29,20 +29,31 @@
         default                => [],
     };
 
-    // Réservé aux super-administrateurs
-    if ($user->isSuperAdmin()) {
+    // Pages des super-administrateurs : affichées aux autres comptes si un superviseur
+    // super-administrateur peut en valider l'accès (App\Services\Supervision).
+    $superAdminPages = [
+        ['admin.service-accounts.index', 'Comptes de service et bots', 'cog', 'admin.service-accounts.*', 'service_accounts.manage'],
+        ['admin.supervisors.index', 'Superviseurs', 'lock', 'admin.supervisors.*', 'supervisors.manage'],
+        ['admin.notifications.edit', 'Notifications Discord', 'megaphone', 'admin.notifications.*', 'notifications.manage'],
+        ['admin.sandbox.show', 'Machine SSH', 'terminal', 'admin.sandbox.*', 'sandbox.manage'],
+        ['admin.login-path.edit', 'Adresse de connexion', 'lock', 'admin.login-path.*', 'login_path.manage'],
+        ['admin.ip-bans.index', 'Adresses IP bannies', 'no-symbol', 'admin.ip-bans.*', 'ip_bans.manage'],
+        ['admin.blocked-countries.edit', 'Pays bloqués', 'no-symbol', 'admin.blocked-countries.*', 'ip_bans.manage'],
+        ['admin.ip-history', 'Historique d\'une IP', 'search', 'admin.ip-history', 'audit.read'],
+        ['admin.audit.index', 'Journal d\'activité', 'clock', 'admin.audit.*', 'audit.read'],
+        ['admin.diagnostics', 'Diagnostic', 'wrench', 'admin.diagnostics*', 'diagnostics.read'],
+    ];
+    if (! $user->isSuperAdmin() && \App\Services\Supervision::concerns($user, ['audit.read'])) {
+        $supervisors = \App\Models\Supervisor::with('user')->where('is_active', true)->get();
+        $superAdminPages = array_filter($superAdminPages, fn ($page) => $supervisors
+            ->contains(fn ($s) => \App\Services\Supervision::canSupervise($s, [$page[4]], $user)));
+    } elseif (! $user->isSuperAdmin()) {
+        $superAdminPages = [];
+    }
+    if ($superAdminPages) {
         $sections['Comptes et sécurité'] = [
             ...($sections['Comptes et sécurité'] ?? []),
-            ['admin.service-accounts.index', 'Comptes de service et bots', 'cog', 'admin.service-accounts.*'],
-            ['admin.supervisors.index', 'Superviseurs', 'lock', 'admin.supervisors.*'],
-            ['admin.notifications.edit', 'Notifications Discord', 'megaphone', 'admin.notifications.*'],
-            ['admin.sandbox.show', 'Machine SSH', 'terminal', 'admin.sandbox.*'],
-            ['admin.login-path.edit', 'Adresse de connexion', 'lock', 'admin.login-path.*'],
-            ['admin.ip-bans.index', 'Adresses IP bannies', 'no-symbol', 'admin.ip-bans.*'],
-            ['admin.blocked-countries.edit', 'Pays bloqués', 'no-symbol', 'admin.blocked-countries.*'],
-            ['admin.ip-history', 'Historique d\'une IP', 'search', 'admin.ip-history'],
-            ['admin.audit.index', 'Journal d\'activité', 'clock', 'admin.audit.*'],
-            ['admin.diagnostics', 'Diagnostic', 'wrench', 'admin.diagnostics*'],
+            ...array_map(fn ($page) => array_slice($page, 0, 4), array_values($superAdminPages)),
         ];
     }
 

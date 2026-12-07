@@ -103,11 +103,14 @@ Route::middleware(['auth', 'can:use-two-factor'])->prefix('profile/double-authen
 |--------------------------------------------------------------------------
 */
 
-Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
-    Route::get('/', Admin\DashboardController::class)->name('dashboard');
+// Pages des super-administrateurs : les autres comptes (administrateurs, bots,
+// personnel) y accèdent requête par requête, après validation d'un superviseur
+// super-administrateur (App\Services\Supervision, ServicePermissions::SUPER_ADMIN).
+Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/', Admin\DashboardController::class)->middleware('admin')->name('dashboard');
 
     Route::post('/email-test', Admin\MailTestController::class)
-        ->middleware('throttle:5,1')
+        ->middleware(['admin', 'throttle:5,1'])
         ->name('mail.test');
 
     // Comptes de service et leurs autorisations : super-administrateurs uniquement
@@ -173,7 +176,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
 
     // Superviseurs : super-administrateurs uniquement
     Route::resource('superviseurs', Admin\SupervisorController::class)->except('show')
-        ->parameters(['superviseurs' => 'supervisor'])->names('supervisors')->middleware('can:manage-service-accounts');
+        ->parameters(['superviseurs' => 'supervisor'])->names('supervisors')->middleware('can:manage-supervisors');
 
     Route::get('/diagnostic', [Admin\DiagnosticsController::class, 'show'])->middleware('can:view-diagnostics')->name('diagnostics');
     Route::get('/diagnostic/etat', [Admin\DiagnosticsController::class, 'data'])->middleware(['can:view-diagnostics', 'throttle:60,1'])->name('diagnostics.data');

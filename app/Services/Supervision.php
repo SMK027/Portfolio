@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Article;
 use App\Models\Supervisor;
 use App\Models\User;
+use App\Support\ServicePermissions;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
@@ -45,14 +46,47 @@ class Supervision
             // Jamais de bypass pour modifier un compte administrateur (élévation de privilèges).
             'manage-users'   => ($arguments[0] ?? null) instanceof User && $arguments[0]->exists && $arguments[0]->global_role !== 'user'
                 ? [] : [$arguments[1] ?? 'users.write'],
+            // Pages des super-administrateurs (ServicePermissions::SUPER_ADMIN)
+            'view-audit-log'          => ['audit.read'],
+            'purge-audit-log'         => ['audit.purge'],
+            'view-diagnostics'        => ['diagnostics.read'],
+            'manage-ip-bans'          => ['ip_bans.manage'],
+            'manage-notifications'    => ['notifications.manage'],
+            'manage-login-path'       => ['login_path.manage'],
+            'manage-sandbox'          => ['sandbox.manage'],
+            'manage-service-accounts' => ['service_accounts.manage'],
+            'manage-supervisors'      => ['supervisors.manage'],
+            'reset-two-factor'        => ['two_factor.reset'],
             default          => [],
         };
     }
 
-    /** Comptes soumis à la supervision : personnes non administratrices et bots. */
-    public static function concerns(?User $user): bool
+    /**
+     * Comptes soumis à la supervision : personnes non administratrices et bots ;
+     * pour les opérations des super-administrateurs, tout compte qui ne l'est pas
+     * (administrateurs compris). Jamais les comptes de service.
+     */
+    public static function concerns(?User $user, array $operations = []): bool
     {
-        return $user && ! $user->isAdmin() && ! $user->isService();
+        if (! $user || $user->isService()) {
+            return false;
+        }
+
+        return ! $user->isAdmin() || (! $user->isSuperAdmin() && ServicePermissions::superAdminOnly($operations));
+    }
+
+    /**
+     * Superviseur pouvant valider ces opérations pour ce compte : pour celles des
+     * super-administrateurs, seul un superviseur super-administrateur autre que le demandeur.
+     */
+    public static function canSupervise(Supervisor $supervisor, array $operations, ?User $requester): bool
+    {
+        if (! $supervisor->isUsable() || ! $supervisor->grantable($operations)) {
+            return false;
+        }
+
+        return ! array_intersect($operations, ServicePermissions::SUPER_ADMIN)
+            || ($supervisor->user->isSuperAdmin() && $supervisor->user_id !== $requester?->id);
     }
 
     /** Réponse au refus : écran superviseur si l'opération est débloquable, sinon null (403 habituel). */
@@ -60,7 +94,7 @@ class Supervision
     {
         $operations = (array) $request->attributes->get('supervision.denied', []);
 
-        if (! $operations || ! self::concerns($request->user()) || $this->targetsPrivilegedAccount($request)) {
+        if (! $operations || ! self::concerns($request->user(), $operations) || $this->targetsPrivilegedAccount($request)) {
             return null;
         }
 
@@ -78,7 +112,7 @@ class Supervision
 
         if (! $user || $request->expectsJson()
             || $request->attributes->has('supervision.granted') || $request->is('supervision', 'supervision/*')
-            || ! $this->anySupervisorFor($operations)) {
+            || ! $this->anySupervisorFor($operations, $user)) {
             return null;
         }
 
@@ -114,10 +148,10 @@ class Supervision
         return $target instanceof User && $target->global_role !== 'user';
     }
 
-    public function anySupervisorFor(array $operations): bool
+    public function anySupervisorFor(array $operations, ?User $requester = null): bool
     {
         return Supervisor::with('user')->where('is_active', true)->get()
-            ->contains(fn (Supervisor $s) => $s->isUsable() && $s->grantable($operations));
+            ->contains(fn (Supervisor $s) => self::canSupervise($s, $operations, $requester));
     }
 
     public function pending(Request $request): ?array

@@ -209,4 +209,45 @@ class SupervisionTest extends TestCase
         $this->assertNotNull($log('supervision.cancelled'));
         $this->assertStringNotContainsString('4821', AuditLog::all()->toJson()); // jamais le PIN
     }
+
+    public function test_super_admin_pages_are_unlocked_for_admins_by_another_super_admin(): void
+    {
+        $superAdmin = User::factory()->create(['global_role' => 'superadmin']);
+        $route = route('admin.audit.index');
+
+        // Sans superviseur habilité : refus habituel.
+        $this->actingAs($this->admin)->get($route)->assertForbidden();
+
+        // Superviseur rattaché à un simple administrateur : insuffisant.
+        $this->supervisor(['audit.read']);
+        $this->get($route)->assertForbidden();
+
+        Supervisor::query()->update(['user_id' => $superAdmin->id]);
+        $this->get($route)->assertRedirect(route('supervision.show'));
+        $redirect = $this->post(route('supervision.store'), ['username' => 'chef', 'pin' => '4821'])->assertRedirect()->headers->get('Location');
+        $this->get($redirect)->assertOk();
+        $this->get($route)->assertRedirect(route('supervision.show')); // une seule requête
+
+        // Un bot y accède de la même façon ; le super-admin, directement.
+        $this->post(route('supervision.destroy'));
+        $this->actingAs($this->staff)->get(route('admin.diagnostics'))->assertForbidden(); // opération non confiée au superviseur
+        $this->actingAs($this->staff)->get($route)->assertRedirect(route('supervision.show'));
+        $this->actingAs($superAdmin)->get($route)->assertOk();
+    }
+
+    public function test_super_admin_cannot_unlock_for_themselves_and_privileged_2fa_reset_stays_closed(): void
+    {
+        $superAdmin = User::factory()->create(['global_role' => 'superadmin']);
+        $this->supervisor(['two_factor.reset', 'ip_bans.manage'], ['user_id' => $this->admin->id]);
+        Supervisor::query()->update(['user_id' => $superAdmin->id]);
+
+        // Le demandeur ne peut pas être son propre superviseur.
+        $this->assertFalse(Supervision::canSupervise(Supervisor::sole(), ['ip_bans.manage'], $superAdmin));
+
+        $contributor = User::factory()->create(['global_role' => 'user']);
+        $otherAdmin = User::factory()->admin()->create();
+        $this->actingAs($this->admin)->delete(route('admin.utilisateurs.two-factor.reset', $otherAdmin))->assertForbidden();
+        $this->delete(route('admin.utilisateurs.two-factor.reset', $contributor))->assertRedirect(route('supervision.show'));
+        $this->get(route('admin.ip-bans.index'))->assertRedirect(route('supervision.show'));
+    }
 }

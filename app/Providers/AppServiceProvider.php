@@ -110,8 +110,11 @@ class AppServiceProvider extends ServiceProvider
             return $granted && array_intersect(\App\Services\Supervision::operationsFor($ability, $arguments), $granted) ? true : null;
         });
         Gate::after(function (User $user, string $ability, ?bool $result, array $arguments) {
-            if ($result === false && \App\Services\Supervision::concerns($user)) {
-                request()->attributes->set('supervision.denied', \App\Services\Supervision::operationsFor($ability, $arguments));
+            if ($result === false) {
+                $operations = \App\Services\Supervision::operationsFor($ability, $arguments);
+                if (\App\Services\Supervision::concerns($user, $operations)) {
+                    request()->attributes->set('supervision.denied', $operations);
+                }
             }
         });
 
@@ -125,6 +128,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('manage-ip-bans', fn (User $user) => $user->isSuperAdmin());
         Gate::define('manage-notifications', fn (User $user) => $user->isSuperAdmin());
         Gate::define('manage-sandbox', fn (User $user) => $user->isSuperAdmin());
+        Gate::define('manage-supervisors', fn (User $user) => $user->isSuperAdmin());
+        Gate::define('reset-two-factor', fn (User $user) => $user->isSuperAdmin());
 
         // API : 120 requêtes par minute et par code d'application (ou par IP sans code).
         RateLimiter::for('api', fn (Request $request) => Limit::perMinute(120)->by(

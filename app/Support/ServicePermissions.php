@@ -121,7 +121,36 @@ final class ServicePermissions
         'Formulaire de contact' => [
             'contact.skip_verification' => 'Envoyer un message de contact sans le code de vérification reçu par e-mail',
         ],
+        // Pages des super-administrateurs, ouvertes requête par requête aux autres comptes
+        'Super-administration' => [
+            'audit.read'               => 'Consulter le journal d\'activité et l\'historique d\'une IP',
+            'audit.purge'              => 'Purger le journal d\'activité',
+            'diagnostics.read'         => 'Consulter le diagnostic du serveur',
+            'ip_bans.manage'           => 'Gérer les adresses IP bannies et les pays bloqués',
+            'notifications.manage'     => 'Gérer les notifications Discord (URL du webhook comprise)',
+            'login_path.manage'        => 'Modifier l\'adresse de la page de connexion',
+            'sandbox.manage'           => 'Administrer la machine SSH bac à sable',
+            'service_accounts.manage'  => 'Gérer les comptes de service, les bots et leurs codes',
+            'supervisors.manage'       => 'Gérer les superviseurs',
+            'two_factor.reset'         => 'Réinitialiser la double authentification d\'un compte contributeur',
+        ],
     ];
+
+    /**
+     * Opérations réservées aux super-administrateurs : débloquables pour tout
+     * autre compte (administrateurs compris), par un superviseur super-administrateur
+     * qui n'est pas le demandeur.
+     */
+    public const SUPER_ADMIN = [
+        'audit.read', 'audit.purge', 'diagnostics.read', 'ip_bans.manage', 'notifications.manage',
+        'login_path.manage', 'sandbox.manage', 'service_accounts.manage', 'supervisors.manage', 'two_factor.reset',
+    ];
+
+    /** @param list<string> $operations */
+    public static function superAdminOnly(array $operations): bool
+    {
+        return $operations !== [] && array_diff($operations, self::SUPER_ADMIN) === [];
+    }
 
     /** Sections de contenu à lecture / écriture / suppression. */
     private const CRUD = [

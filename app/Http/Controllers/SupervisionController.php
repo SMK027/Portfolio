@@ -57,7 +57,7 @@ class SupervisionController extends Controller
         $supervisor = Supervisor::with('user')->where('username', $data['username'])->first();
         $valid = $supervisor && $supervisor->checkPin($data['pin']) && $supervisor->isUsable();
 
-        if (! $valid || ! $supervisor->grantable($pending['operations'])) {
+        if (! $valid || ! Supervision::canSupervise($supervisor, $pending['operations'], $request->user())) {
             RateLimiter::hit($key, 300);
             $this->audit->record('supervision.failed', $supervisor, meta: [
                 'identifiant' => $data['username'],

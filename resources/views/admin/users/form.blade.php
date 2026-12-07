@@ -100,7 +100,7 @@
     </form>
 
     {{-- Perte de la clé / du téléphone et des codes de secours : super-administrateurs --}}
-    @if ($editing && auth()->user()->isSuperAdmin() && $user->hasTwoFactor())
+    @if ($editing && (auth()->user()->isSuperAdmin() || $user->global_role === 'user') && $user->hasTwoFactor())
         <x-admin.section title="Double authentification" description="Activée sur ce compte. En cas de perte de tous ses facteurs et codes de secours, réinitialisez-la : la personne se connectera avec son seul mot de passe et pourra la reconfigurer.">
             <form method="POST" action="{{ route('admin.utilisateurs.two-factor.reset', $user) }}" onsubmit="return confirm('Réinitialiser la double authentification de ce compte ?')">
                 @csrf @method('DELETE')
