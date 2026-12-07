@@ -20,9 +20,17 @@ jobs:
           node-version: 22
       - name: Dépendances
         run: |
-          sudo apt-get update && sudo apt-get install -y sshpass
+          SUDO=$(command -v sudo || true)
+          $SUDO apt-get update && $SUDO apt-get install -y sshpass
           cd sandbox/agent && npm ci --ignore-scripts
       - name: Tests unitaires de l'agent
         run: cd sandbox/agent && npm test
+      # Exige un accès Docker et les ports publiés sur 127.0.0.1 de l'hôte : runner en mode
+      # hôte (ou conteneur en réseau « host » avec le socket Docker). Ignoré sinon.
       - name: Test d'intégration
-        run: sandbox/tests/integration.sh
+        run: |
+          if ! command -v docker >/dev/null || ! docker info >/dev/null 2>&1; then
+            echo "::warning::Docker indisponible sur ce runner : test d'intégration ignoré."
+            exit 0
+          fi
+          sandbox/tests/integration.sh

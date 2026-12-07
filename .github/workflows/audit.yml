@@ -48,6 +48,15 @@ jobs:
           grep -v '^\s*#' scripts/audit/urls.txt | sed '/^\s*$/d' | sed "s#^#${AUDIT_BASE_URL%/}#" > urls.list
           cat urls.list
 
+      # Image du runner Forgejo (Debian, root, sans navigateur) : Chromium et son pilote.
+      - name: Chromium
+        if: env.SKIP != '1'
+        run: |
+          SUDO=$(command -v sudo || true)
+          $SUDO apt-get update -qq && $SUDO apt-get install -y -qq chromium chromium-driver
+          echo "CHROME_PATH=$(command -v chromium)" >> "$GITHUB_ENV"
+          echo "CHROMEDRIVER_PATH=$(command -v chromedriver)" >> "$GITHUB_ENV"
+
       - name: Lighthouse
         if: env.SKIP != '1'
         run: |
@@ -59,12 +68,11 @@ jobs:
       - name: axe
         if: env.SKIP != '1'
         run: |
-          npx --yes browser-driver-manager install chrome
           mkdir -p axe
           i=0
           while read -r url; do
             i=$((i+1))
-            npx --yes @axe-core/cli@4 "$url" --tags wcag2a,wcag2aa,wcag21aa,wcag22aa --save "axe-$i.json" --dir axe --chrome-options="no-sandbox,headless=new" || true
+            npx --yes @axe-core/cli@4 "$url" --tags wcag2a,wcag2aa,wcag21aa,wcag22aa --save "axe-$i.json" --dir axe --chrome-path "$CHROME_PATH" --chromedriver-path "$CHROMEDRIVER_PATH" --chrome-options="no-sandbox,headless=new" || true
           done < urls.list
 
       - name: Envoi des résultats
