@@ -1,7 +1,7 @@
 <x-app-layout>
     <x-slot name="title">Diplômes</x-slot>
     <x-slot name="header">Diplômes</x-slot>
-    @can('panel', 'diplomas.write')
+    @can('panel-action', 'diplomas.write')
     <x-slot name="actions"><a href="{{ route('admin.diplomes.create') }}" class="btn-primary"><x-icon name="plus" class="h-4 w-4" /> Ajouter</a></x-slot>
     @endcan
 

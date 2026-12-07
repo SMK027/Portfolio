@@ -37,7 +37,7 @@
                             <p class="text-sm text-slate-500">Sujet : {{ $appointment->topic }} · demandé {{ $appointment->created_at->diffForHumans() }}</p>
                         </div>
                         <div class="flex flex-wrap items-center gap-2">
-                            @can('panel', 'appointments.write')
+                            @can('panel-action', 'appointments.write')
                                 @if ($appointment->status === 'pending' && $appointment->isUpcoming())
                                     <button type="button" @click="deciding = 'confirmed'" class="btn-primary btn-sm"><x-icon name="check" class="h-4 w-4" /> Confirmer</button>
                                     <button type="button" @click="deciding = 'declined'" class="btn-secondary btn-sm text-red-600">Refuser</button>

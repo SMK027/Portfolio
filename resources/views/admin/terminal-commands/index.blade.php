@@ -1,7 +1,7 @@
 <x-app-layout>
     <x-slot name="title">Mode terminal</x-slot>
     <x-slot name="header">Mode terminal</x-slot>
-    @can('panel', 'terminal.write')
+    @can('panel-action', 'terminal.write')
         <x-slot name="actions">
             <a href="{{ route('terminal') }}" target="_blank" class="btn-secondary"><x-icon name="terminal" class="h-4 w-4" /> Ouvrir le terminal</a>
             <a href="{{ route('admin.terminal-commands.create') }}" class="btn-primary"><x-icon name="plus" class="h-4 w-4" /> Nouvelle commande</a>

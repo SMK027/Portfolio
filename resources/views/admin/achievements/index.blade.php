@@ -3,7 +3,7 @@
     <x-slot name="header">Succès</x-slot>
     <x-slot name="actions">
         <a href="{{ route('achievements.index') }}" target="_blank" class="btn-secondary"><x-icon name="eye" class="h-4 w-4" /> Page publique</a>
-        @can('panel', 'achievements.write')
+        @can('panel-action', 'achievements.write')
             <a href="{{ route('admin.succes.create') }}" class="btn-primary"><x-icon name="plus" class="h-4 w-4" /> Nouveau succès</a>
         @endcan
     </x-slot>
@@ -65,7 +65,7 @@
         </div>
     @endif
 
-    @can('panel', 'achievements.delete')
+    @can('panel-action', 'achievements.delete')
         <form method="POST" action="{{ route('admin.succes.reset') }}" class="flex items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
               onsubmit="return confirm('Effacer la progression de tous les visiteurs ? Cette action est définitive.')">
             @csrf @method('DELETE')

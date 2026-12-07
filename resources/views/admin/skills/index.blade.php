@@ -1,11 +1,11 @@
 <x-app-layout>
     <x-slot name="title">Compétences</x-slot>
     <x-slot name="header">Compétences</x-slot>
-    @can('panel', 'skills.write')
+    @can('panel-action', 'skills.write')
     <x-slot name="actions"><a href="{{ route('admin.competences.create') }}" class="btn-primary"><x-icon name="plus" class="h-4 w-4" /> Ajouter</a></x-slot>
     @endcan
 
-    @php $canWrite = auth()->user()?->can('panel', 'skills.write'); @endphp
+    @php $canWrite = auth()->user()?->can('panel-action', 'skills.write'); @endphp
     <details class="card" @if ($errors->category->any()) open @endif>
         <summary class="flex cursor-pointer items-center justify-between px-4 py-3 font-display font-semibold text-slate-900">
             Catégories <span class="text-xs font-normal text-slate-500">{{ $categories->count() }} catégorie(s)</span>

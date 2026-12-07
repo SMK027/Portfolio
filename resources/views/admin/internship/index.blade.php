@@ -1,12 +1,12 @@
 @php
     $user = auth()->user();
-    $canCreate = $user->can('panel', 'internship.create');
-    $canUpdate = $user->can('panel', 'internship.update');
-    $canDelete = $user->can('panel', 'internship.delete');
+    $canCreate = $user->can('panel-action', 'internship.create');
+    $canUpdate = $user->can('panel-action', 'internship.update');
+    $canDelete = $user->can('panel-action', 'internship.delete');
     $canBulk = $canUpdate || $canDelete;
-    $canRemark = $user->can('panel', 'internship_remarks.create');
-    $canEditRemark = $user->can('panel', 'internship_remarks.update');
-    $canDeleteRemark = $user->can('panel', 'internship_remarks.delete');
+    $canRemark = $user->can('panel-action', 'internship_remarks.create');
+    $canEditRemark = $user->can('panel-action', 'internship_remarks.update');
+    $canDeleteRemark = $user->can('panel-action', 'internship_remarks.delete');
     $filtered = $status || $search !== '';
     $latest = $remarks->first();
     $older = $remarks->slice(1);

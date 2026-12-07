@@ -17,7 +17,7 @@
         @endunless
     @endunless
 
-    @can('panel', 'profile.write')
+    @can('panel-action', 'profile.write')
         <form method="POST" action="{{ route('admin.profile.cv-codes.store') }}">
             @csrf
             <x-admin.section title="Nouveau code">

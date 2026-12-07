@@ -99,6 +99,10 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('write-articles', fn (User $user) => $user->canWriteArticles());
         // Section du panel : administrateurs, ou bots autorisés (« a|b » = l'une ou l'autre)
         Gate::define('panel', fn (User $user, string $permissions) => $user->canUsePanel($permissions));
+        // Interface : action affichée si le compte est autorisé, ou si un superviseur peut
+        // la valider ponctuellement (la route exige toujours « panel », d'où l'écran superviseur).
+        Gate::define('panel-action', fn (User $user, string $permissions) => $user->canUsePanel($permissions)
+            || \App\Services\Supervision::canBeRequested($user, explode('|', $permissions)));
         // Outils de l'éditeur (images, conversions) : rédacteurs d'articles ou de projets
         Gate::define('use-editor', fn (User $user) => $user->canWriteArticles()
             || $user->canUsePanel('projects.write|experiences.write|profile.write'));

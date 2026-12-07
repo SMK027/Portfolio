@@ -1,6 +1,6 @@
 @props(['action', 'confirm' => 'Supprimer définitivement cet élément ?', 'label' => 'Supprimer', 'can' => null])
 {{-- can : autorisation requise ; le bouton est masqué sans elle --}}
-@if (! $can || auth()->user()?->can('panel', $can))
+@if (! $can || auth()->user()?->can('panel-action', $can))
 <form method="POST" action="{{ $action }}" onsubmit="return confirm(@js($confirm))" class="inline-flex align-middle">
     @csrf
     @method('DELETE')

@@ -10,7 +10,7 @@
         @endunless
     </p>
 
-    @can('panel', 'recommendations.write')
+    @can('panel-action', 'recommendations.write')
         <form method="POST" action="{{ route('admin.recommendations.store') }}">
             @csrf
             <x-admin.section title="Nouvelle invitation">

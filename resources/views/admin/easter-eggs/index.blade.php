@@ -3,7 +3,7 @@
     <x-slot name="header">Easter eggs</x-slot>
     <x-slot name="actions">
         <a href="{{ route('easter-eggs.show') }}" target="_blank" class="btn-secondary"><x-icon name="eye" class="h-4 w-4" /> Aperçu</a>
-        @can('panel', 'easter_eggs.write')
+        @can('panel-action', 'easter_eggs.write')
             <a href="{{ route('admin.easter-eggs.create') }}" class="btn-primary"><x-icon name="plus" class="h-4 w-4" /> Nouvel élément</a>
         @endcan
     </x-slot>

@@ -1,5 +1,5 @@
 @php
-    $editable = auth()->user()->can('panel', 'appointments.write');
+    $editable = auth()->user()->can('panel-action', 'appointments.write');
     $calendarUrls = [
         'events'  => route('admin.appointments.availability.events'),
         'store'   => route('admin.appointments.availability.ranges.store'),

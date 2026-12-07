@@ -1,7 +1,7 @@
 <x-app-layout>
     <x-slot name="title">Annonces</x-slot>
     <x-slot name="header">Annonces</x-slot>
-    @can('panel', 'announcements.write')
+    @can('panel-action', 'announcements.write')
     <x-slot name="actions"><a href="{{ route('admin.annonces.create') }}" class="btn-primary"><x-icon name="plus" class="h-4 w-4" /> Nouvelle annonce</a></x-slot>
     @endcan
 

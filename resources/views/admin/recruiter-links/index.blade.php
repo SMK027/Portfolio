@@ -2,7 +2,7 @@
     <x-slot name="title">Liens recruteur</x-slot>
     <x-slot name="header">Liens recruteur</x-slot>
     <x-slot name="actions">
-        @can('panel', 'internship.create')
+        @can('panel-action', 'internship.create')
             <a href="{{ route('admin.recruiter-links.create') }}" class="btn-primary"><x-icon name="plus" class="h-4 w-4" /> Nouveau lien</a>
         @endcan
     </x-slot>

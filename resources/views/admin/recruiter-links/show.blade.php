@@ -3,7 +3,7 @@
     <x-slot name="header">{{ $link->label }}</x-slot>
     <x-slot name="actions">
         <a href="{{ $link->url() }}" target="_blank" class="btn-secondary"><x-icon name="eye" class="h-4 w-4" /> Aperçu</a>
-        @can('panel', 'internship.update')
+        @can('panel-action', 'internship.update')
             <a href="{{ route('admin.recruiter-links.edit', $link) }}" class="btn-secondary"><x-icon name="pencil" class="h-4 w-4" /> Modifier</a>
         @endcan
     </x-slot>
@@ -51,7 +51,7 @@
         @endforelse
     </x-admin.section>
 
-    @can('panel', 'internship.delete')
+    @can('panel-action', 'internship.delete')
         <form method="POST" action="{{ route('admin.recruiter-links.destroy', $link) }}" onsubmit="return confirm('Supprimer ce lien ? Il cessera de fonctionner.')">
             @csrf @method('DELETE')
             <button class="btn-danger btn-sm"><x-icon name="trash" class="h-4 w-4" /> Supprimer le lien</button>

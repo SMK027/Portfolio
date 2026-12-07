@@ -30,7 +30,7 @@
                 · Temps de réponse moyen : {{ $status['response_time_ms'] !== null ? $status['response_time_ms'].' ms' : 'non mesuré' }}
             </p>
             @if ($status['waiting'] > 0)
-                @can('panel', 'waiting_room.manage')
+                @can('panel-action', 'waiting_room.manage')
                     <form method="POST" action="{{ route('admin.waiting-room.admit') }}" class="mt-2">
                         @csrf
                         <button class="btn-secondary">Faire entrer tous les visiteurs en attente</button>

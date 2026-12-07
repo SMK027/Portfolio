@@ -250,4 +250,23 @@ class SupervisionTest extends TestCase
         $this->delete(route('admin.utilisateurs.two-factor.reset', $contributor))->assertRedirect(route('supervision.show'));
         $this->get(route('admin.ip-bans.index'))->assertRedirect(route('supervision.show'));
     }
+
+    public function test_read_only_accounts_see_actions_a_supervisor_can_unlock(): void
+    {
+        $skill = Skill::create(['name' => 'Docker', 'category' => 'DevOps']);
+
+        // Sans superviseur : formulaire en lecture seule.
+        $this->actingAs($this->staff)->get(route('admin.competences.edit', $skill))
+            ->assertOk()->assertSee('Lecture seule');
+
+        // Superviseur habilité : actions affichées, enregistrement soumis à validation.
+        $this->supervisor(['skills.write']);
+        $this->get(route('admin.competences.edit', $skill))
+            ->assertOk()->assertDontSee('Lecture seule')->assertSee('soumis à la validation');
+        $this->put(route('admin.competences.update', $skill), ['name' => 'Docker Swarm', 'category' => 'DevOps'])
+            ->assertRedirect(route('supervision.show'));
+        [$action, $fields] = $this->approve();
+        $this->post($action, $fields)->assertRedirect();
+        $this->assertSame('Docker Swarm', $skill->fresh()->name);
+    }
 }

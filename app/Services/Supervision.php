@@ -148,9 +148,15 @@ class Supervision
         return $target instanceof User && $target->global_role !== 'user';
     }
 
+    /** Opérations qu'un superviseur actif pourrait valider pour ce compte (affichage des actions). */
+    public static function canBeRequested(User $user, array $operations): bool
+    {
+        return self::concerns($user, $operations) && app(self::class)->anySupervisorFor($operations, $user);
+    }
+
     public function anySupervisorFor(array $operations, ?User $requester = null): bool
     {
-        return Supervisor::with('user')->where('is_active', true)->get()
+        return once(fn () => Supervisor::with('user')->where('is_active', true)->get())
             ->contains(fn (Supervisor $s) => self::canSupervise($s, $operations, $requester));
     }
 
