@@ -10,11 +10,11 @@ services:
   app:
     # Le client de supervision vient d'un dépôt Git privé (lecture seule) :
     # SUPERVISION_SSH_KEY dans .env = chemin de la clé de déploiement sur l'hôte
-    # (ex. /home/debian/.ssh/deploy_supervision), sinon l'agent SSH (SSH_AUTH_SOCK).
+    # (ex. /home/debian/.ssh/deploy_supervision), ou socket d'un agent SSH ($SSH_AUTH_SOCK).
     build:
       context: .
       ssh:
-        - default=${SUPERVISION_SSH_KEY:-${SSH_AUTH_SOCK:?Définissez SUPERVISION_SSH_KEY (clé de déploiement du dépôt supervision-package) dans .env, ou chargez-la dans un agent SSH}}
+        - default=${SUPERVISION_SSH_KEY:?Définissez SUPERVISION_SSH_KEY dans .env (chemin de la clé de déploiement du dépôt supervision-package)}
     # Accès direct réservé à la machine hôte (diagnostic : curl -I http://127.0.0.1:8089) ;
     # le trafic public passe par Traefik via le réseau « proxy ».
     ports:
