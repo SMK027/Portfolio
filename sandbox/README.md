@@ -41,7 +41,7 @@ docker compose up -d --build
 
 Côté portfolio (`.env` et `docker-compose.yml`) :
 
-1. Ajoutez le réseau `portfolio-sandbox-control` (externe) au service `app`.
+1. Le réseau `portfolio-sandbox-control` (externe) est déjà relié au service `app` dans `docker-compose.yml`.
 2. Renseignez `SANDBOX_API_URL=http://sandbox-agent:8080` et `SANDBOX_API_TOKEN` (même valeur que ci-dessus). Le port et l'adresse affichés aux visiteurs viennent de `sandbox/.env` (`SANDBOX_SSH_PUBLIC_PORT`, `SANDBOX_SSH_PUBLIC_HOST`, par défaut `APP_DOMAIN`) : l'agent les transmet au portfolio. `SANDBOX_SSH_PORT` et `SANDBOX_SSH_HOST` dans le `.env` du portfolio ne servent qu'à les forcer.
 3. Ouvrez le port `SANDBOX_SSH_PUBLIC_PORT` (2222 par défaut) dans le pare-feu de l'hôte.
 
