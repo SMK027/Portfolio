@@ -72,7 +72,6 @@ class Supervision
             'manage-login-path'       => ['login_path.manage'],
             'manage-sandbox'          => ['sandbox.manage'],
             'manage-service-accounts' => ['service_accounts.manage'],
-            'manage-supervisors'      => ['supervisors.manage'],
             'reset-two-factor'        => ['two_factor.reset'],
             default          => [],
         };

@@ -174,10 +174,6 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
         Route::delete('/sauvegardes/{backup}', 'destroyBackup')->where('backup', '[a-f0-9]{16}')->name('backups.destroy');
     });
 
-    // Superviseurs : super-administrateurs uniquement
-    Route::resource('superviseurs', Admin\SupervisorController::class)->except('show')
-        ->parameters(['superviseurs' => 'supervisor'])->names('supervisors')->middleware('can:manage-supervisors');
-
     Route::get('/diagnostic', [Admin\DiagnosticsController::class, 'show'])->middleware('can:view-diagnostics')->name('diagnostics');
     Route::get('/diagnostic/etat', [Admin\DiagnosticsController::class, 'data'])->middleware(['can:view-diagnostics', 'throttle:60,1'])->name('diagnostics.data');
     Route::get('/journal', [Admin\AuditLogController::class, 'index'])->name('audit.index');

@@ -131,7 +131,6 @@ final class ServicePermissions
             'login_path.manage'        => 'Modifier l\'adresse de la page de connexion',
             'sandbox.manage'           => 'Administrer la machine SSH bac à sable',
             'service_accounts.manage'  => 'Gérer les comptes de service, les bots et leurs codes',
-            'supervisors.manage'       => 'Gérer les superviseurs',
             'two_factor.reset'         => 'Réinitialiser la double authentification d\'un compte contributeur',
         ],
     ];
@@ -143,7 +142,7 @@ final class ServicePermissions
      */
     public const SUPER_ADMIN = [
         'audit.read', 'audit.purge', 'diagnostics.read', 'ip_bans.manage', 'notifications.manage',
-        'login_path.manage', 'sandbox.manage', 'service_accounts.manage', 'supervisors.manage', 'two_factor.reset',
+        'login_path.manage', 'sandbox.manage', 'service_accounts.manage', 'two_factor.reset',
     ];
 
     /** @param list<string> $operations */

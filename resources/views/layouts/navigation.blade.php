@@ -33,7 +33,6 @@
     // de la plateforme centrale peut en valider l'accès (App\Services\Supervision).
     $superAdminPages = [
         ['admin.service-accounts.index', 'Comptes de service et bots', 'cog', 'admin.service-accounts.*', 'service_accounts.manage'],
-        ['admin.supervisors.index', 'Superviseurs', 'lock', 'admin.supervisors.*', 'supervisors.manage'],
         ['admin.notifications.edit', 'Notifications Discord', 'megaphone', 'admin.notifications.*', 'notifications.manage'],
         ['admin.sandbox.show', 'Machine SSH', 'terminal', 'admin.sandbox.*', 'sandbox.manage'],
         ['admin.login-path.edit', 'Adresse de connexion', 'lock', 'admin.login-path.*', 'login_path.manage'],

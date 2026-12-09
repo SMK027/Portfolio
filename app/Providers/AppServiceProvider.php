@@ -132,7 +132,6 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('manage-ip-bans', fn (User $user) => $user->isSuperAdmin());
         Gate::define('manage-notifications', fn (User $user) => $user->isSuperAdmin());
         Gate::define('manage-sandbox', fn (User $user) => $user->isSuperAdmin());
-        Gate::define('manage-supervisors', fn (User $user) => $user->isSuperAdmin());
         Gate::define('reset-two-factor', fn (User $user) => $user->isSuperAdmin());
 
         // API : 120 requêtes par minute et par code d'application (ou par IP sans code).
