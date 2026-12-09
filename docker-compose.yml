@@ -8,12 +8,13 @@
 
 services:
   app:
-    # Le client de supervision vient d'un dépôt Git privé : construire avec
-    #   eval "$(ssh-agent)" && ssh-add ~/.ssh/deploy_supervision && docker compose build --ssh default
+    # Le client de supervision vient d'un dépôt Git privé (lecture seule) :
+    # SUPERVISION_SSH_KEY dans .env = chemin de la clé de déploiement sur l'hôte
+    # (ex. /home/debian/.ssh/deploy_supervision), sinon l'agent SSH (SSH_AUTH_SOCK).
     build:
       context: .
       ssh:
-        - default
+        - default=${SUPERVISION_SSH_KEY:-${SSH_AUTH_SOCK:?Définissez SUPERVISION_SSH_KEY (clé de déploiement du dépôt supervision-package) dans .env, ou chargez-la dans un agent SSH}}
     # Accès direct réservé à la machine hôte (diagnostic : curl -I http://127.0.0.1:8089) ;
     # le trafic public passe par Traefik via le réseau « proxy ».
     ports:
