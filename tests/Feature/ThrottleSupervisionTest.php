@@ -2,23 +2,24 @@
 
 namespace Tests\Feature;
 
-use App\Models\Supervisor;
-use App\Models\User;
 use App\Services\ThrottleSupervision;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\FakesSupervisionPlatform;
 use Tests\TestCase;
 
 class ThrottleSupervisionTest extends TestCase
 {
-    use RefreshDatabase;
+    use FakesSupervisionPlatform, RefreshDatabase;
 
-    protected function supervisor(array $permissions = [ThrottleSupervision::OPERATION], string $username = 'chef'): Supervisor
+    protected function setUp(): void
     {
-        $supervisor = new Supervisor(['username' => $username, 'user_id' => User::factory()->admin()->create()->id, 'permissions' => $permissions, 'is_active' => true]);
-        $supervisor->setPin('1234');
-        $supervisor->save();
+        parent::setUp();
+        $this->fakeSupervisionPlatform();
+    }
 
-        return $supervisor;
+    protected function supervisor(array $permissions = [ThrottleSupervision::OPERATION], string $username = 'chef'): void
+    {
+        $this->platformSupervisor($permissions, $username, '1234');
     }
 
     /** Épuise la limite du formulaire de contact (5 / 10 min). */

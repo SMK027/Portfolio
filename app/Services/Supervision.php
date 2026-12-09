@@ -100,7 +100,12 @@ class Supervision
         if (! $operations) {
             return false;
         }
-        $snapshot = once(fn () => app(SupervisionClient::class)->store()->snapshot());
+        // Copie locale lue une fois par requête (menu, actions affichées…).
+        $attributes = request()->attributes;
+        if (! $attributes->has('supervision.snapshot')) {
+            $attributes->set('supervision.snapshot', app(SupervisionClient::class)->store()->snapshot());
+        }
+        $snapshot = $attributes->get('supervision.snapshot');
         if (! $snapshot) {
             return filled(config('supervision.url')) && filled(config('supervision.key'));
         }

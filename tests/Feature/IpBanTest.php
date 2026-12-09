@@ -8,11 +8,12 @@ use App\Models\User;
 use App\Services\LoginBan;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Log;
+use Tests\Concerns\FakesSupervisionPlatform;
 use Tests\TestCase;
 
 class IpBanTest extends TestCase
 {
-    use RefreshDatabase;
+    use FakesSupervisionPlatform, RefreshDatabase;
 
     protected function failLogin(string $ip = '203.0.113.7'): \Illuminate\Testing\TestResponse
     {
@@ -209,9 +210,8 @@ class IpBanTest extends TestCase
     public function test_banning_own_ip_requires_a_supervisor(): void
     {
         $super = User::factory()->superAdmin()->create();
-        $supervisor = new \App\Models\Supervisor(['username' => 'chef', 'user_id' => $super->id, 'permissions' => ['ip_bans.self'], 'is_active' => true]);
-        $supervisor->setPin('4321');
-        $supervisor->save();
+        $this->fakeSupervisionPlatform();
+        $this->platformSupervisor(['ip_bans.self'], pin: '4321');
         $this->actingAs($super);
 
         // Mise en attente puis écran superviseur

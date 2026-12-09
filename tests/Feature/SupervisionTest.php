@@ -7,17 +7,17 @@ use App\Models\AuditLog;
 use App\Models\Certification;
 use App\Models\Project;
 use App\Models\Skill;
-use App\Models\Supervisor;
 use App\Models\User;
 use App\Services\Supervision;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Tests\Concerns\FakesSupervisionPlatform;
 use Tests\TestCase;
 
 class SupervisionTest extends TestCase
 {
-    use RefreshDatabase;
+    use FakesSupervisionPlatform, RefreshDatabase;
 
     protected User $admin;
 
@@ -28,17 +28,14 @@ class SupervisionTest extends TestCase
         parent::setUp();
         Storage::fake('local');
         Storage::fake('public');
+        $this->fakeSupervisionPlatform();
         $this->admin = User::factory()->admin()->create();
         $this->staff = User::factory()->create(['global_role' => 'staff', 'permissions' => ['skills.read', 'projects.read'], 'is_active' => true]);
     }
 
-    protected function supervisor(array $permissions = ['skills.write', 'skills.delete', 'projects.write', 'certifications.read', 'articles.delete'], array $extra = []): Supervisor
+    protected function supervisor(array $permissions = ['skills.write', 'skills.delete', 'projects.write', 'certifications.read', 'articles.delete'], string $identifier = 'chef', bool $active = true): void
     {
-        $supervisor = new Supervisor(['username' => 'chef', 'user_id' => $this->admin->id, 'permissions' => $permissions, 'is_active' => true, ...$extra]);
-        $supervisor->setPin('4821');
-        $supervisor->save();
-
-        return $supervisor;
+        $this->platformSupervisor($permissions, $identifier, active: $active);
     }
 
     /** Valide la requête en attente et renvoie [action, champs] du formulaire de rejeu. */
@@ -108,20 +105,53 @@ class SupervisionTest extends TestCase
 
     public function test_supervisor_restrictions(): void
     {
-        $supervisor = $this->supervisor(['skills.write']);
+        $this->supervisor(['skills.write']);
         $skill = Skill::create(['name' => 'PHP']);
 
         // Opération qu'aucun superviseur ne peut valider : refus direct.
         $this->actingAs($this->staff)->delete(route('admin.competences.destroy', $skill))->assertForbidden();
 
-        // Désactivé, puis administrateur rattaché désactivé.
+        // Désactivé sur la plateforme entre la synchronisation et la validation.
         $this->post(route('admin.competences.store'), ['name' => 'Go'])->assertRedirect(route('supervision.show'));
-        $supervisor->update(['is_active' => false]);
+        $this->platformSupervisors['chef']['active'] = false;
         $this->post(route('supervision.store'), ['username' => 'chef', 'pin' => '4821'])->assertSessionHasErrors('pin');
-        $supervisor->update(['is_active' => true]);
-        $this->admin->update(['is_active' => false]);
-        $this->post(route('supervision.store'), ['username' => 'chef', 'pin' => '4821'])->assertSessionHasErrors('pin');
+        $this->assertSame('superviseur désactivé', AuditLog::where('action', 'supervision.failed')->latest('id')->first()->meta['raison']);
         $this->assertSame(1, Skill::count());
+    }
+
+    public function test_each_requested_operation_is_verified_on_the_platform(): void
+    {
+        // L'éditeur demande plusieurs opérations : seules celles du superviseur sont accordées.
+        $this->supervisor(['skills.write', 'projects.write']);
+        $this->actingAs($this->staff)->post(route('admin.competences.store'), ['name' => 'Go']);
+        $pending = session(Supervision::PENDING_KEY);
+        $this->approve();
+
+        $this->assertSame($pending['operations'], array_column($this->platformCalls, 'permission'));
+        $this->assertSame(['skills.write'], AuditLog::where('action', 'supervision.granted')->sole()->meta['opérations']);
+        $this->assertSame($this->staff->name, $this->platformCalls[0]['actor']);
+    }
+
+    public function test_local_copy_is_used_when_the_platform_is_unreachable(): void
+    {
+        $this->supervisor(['skills.write']);
+        $this->platformDown = true;
+
+        $this->actingAs($this->staff)->post(route('admin.competences.store'), ['name' => 'Go']);
+        $this->post(route('supervision.store'), ['username' => 'chef', 'pin' => '0000'])->assertSessionHasErrors('pin');
+        [$action, $fields] = $this->approve();
+        $this->post($action, $fields)->assertRedirect();
+
+        $this->assertSame('Go', Skill::sole()->name);
+        $this->assertSame('local', AuditLog::where('action', 'supervision.granted')->sole()->meta['source']);
+        $this->assertSame(2, app(\LeoFranz\SupervisionClient\SupervisionClient::class)->store()->pendingCount()); // à remonter
+
+        // Fallback désactivé : supervision indisponible.
+        config(['supervision.fallback.enabled' => false]);
+        $this->app->forgetInstance(\LeoFranz\SupervisionClient\SupervisionClient::class);
+        $this->post(route('admin.competences.store'), ['name' => 'Rust']);
+        $this->post(route('supervision.store'), ['username' => 'chef', 'pin' => '4821'])
+            ->assertSessionHasErrors(['pin' => 'La supervision est momentanément indisponible : réessayez plus tard.']);
     }
 
     public function test_no_eligible_supervisor_means_plain_refusal(): void
@@ -144,41 +174,26 @@ class SupervisionTest extends TestCase
 
         // Jamais de bypass pour modifier un compte administrateur.
         $staff = User::factory()->create(['global_role' => 'staff', 'permissions' => ['users.read'], 'is_active' => true]);
-        $this->supervisor(['users.write'], ['username' => 'chef2']);
+        $this->supervisor(['users.write'], 'chef2');
         $this->actingAs($staff)->get(route('admin.utilisateurs.edit', $this->admin))->assertForbidden();
         $this->actingAs($staff)->get(route('admin.utilisateurs.edit', $contributor))->assertRedirect(route('supervision.show'));
     }
 
-    public function test_supervisor_management_and_pin_rules(): void
+    public function test_pin_rules_follow_the_platform(): void
     {
-        $super = User::factory()->superAdmin()->create();
-        $this->actingAs($super)->post(route('admin.supervisors.store'), [
-            'username' => 'chef', 'user_id' => $this->admin->id, 'pin' => '12345', 'pin_confirmation' => '12345',
-            'is_active' => '1', 'permissions' => ['skills.write'],
-        ])->assertRedirect();
-        $supervisor = Supervisor::sole();
-        $this->assertNotSame('12345', $supervisor->pin_hash);
-        $this->assertTrue($supervisor->checkPin('12345'));
-        $this->assertStringNotContainsString('12345', AuditLog::all()->toJson());
+        $this->supervisor(['skills.write'], '0012', true);
+        $this->platformSupervisors['0012']['pin'] = '123456789012';
+        $this->actingAs($this->staff)->post(route('admin.competences.store'), ['name' => 'Go']);
 
-        $this->put(route('admin.supervisors.update', $supervisor), ['username' => 'chef', 'user_id' => $this->admin->id, 'pin' => '123', 'pin_confirmation' => '123', 'permissions' => ['skills.write']])
-            ->assertSessionHasErrors('pin');
-        // Réattribution : nouveau PIN obligatoire.
-        $this->put(route('admin.supervisors.update', $supervisor), ['username' => 'chef', 'user_id' => $super->id, 'permissions' => ['skills.write']])
-            ->assertSessionHasErrors('pin');
-        $this->put(route('admin.supervisors.update', $supervisor), ['username' => 'chef', 'user_id' => $super->id, 'pin' => '987654', 'pin_confirmation' => '987654', 'permissions' => ['skills.write']])
-            ->assertSessionHasNoErrors();
-        $this->assertTrue($supervisor->fresh()->checkPin('987654'));
-        // Rattachement : administrateurs seulement.
-        $this->put(route('admin.supervisors.update', $supervisor), ['username' => 'chef', 'user_id' => $this->staff->id, 'pin' => '1111', 'pin_confirmation' => '1111', 'permissions' => ['skills.write']])
-            ->assertSessionHasErrors('user_id');
-
-        $this->actingAs($this->admin)->get(route('admin.supervisors.index'))->assertForbidden();
+        $this->post(route('supervision.store'), ['username' => '0012', 'pin' => '123'])->assertSessionHasErrors('pin');
+        $this->post(route('supervision.store'), ['username' => '0012', 'pin' => '1234567890123'])->assertSessionHasErrors('pin');
+        $this->assertSame([], $this->platformCalls); // refusés avant tout appel
+        $this->post(route('supervision.store'), ['username' => '0012', 'pin' => '123456789012'])->assertOk();
     }
 
     public function test_every_supervision_step_is_logged(): void
     {
-        $supervisor = $this->supervisor();
+        $this->supervisor();
         $log = fn (string $action) => AuditLog::where('action', $action)->latest('id')->first();
 
         $this->actingAs($this->staff)->post(route('admin.competences.store'), ['name' => 'Go']);
@@ -186,21 +201,25 @@ class SupervisionTest extends TestCase
             $this->post(route('supervision.store'), ['username' => 'chef', 'pin' => '0000']);
         }
         $this->assertSame(5, AuditLog::where('action', 'supervision.failed')->count());
-        $this->assertSame('identifiant, PIN ou superviseur invalide', $log('supervision.failed')->meta['raison']);
+        $this->assertSame('identifiant ou PIN invalide', $log('supervision.failed')->meta['raison']);
         $this->assertSame($this->staff->id, $log('supervision.failed')->user_id); // compte demandeur
         $this->post(route('supervision.store'), ['username' => 'chef', 'pin' => '4821'])->assertSessionHasErrors('pin');
-        $this->assertNotNull($log('supervision.locked'));
-        \Illuminate\Support\Facades\RateLimiter::clear('supervision:'.$this->staff->id.'|chef');
+        $this->assertNotNull($log('supervision.locked')); // verrouillé par la plateforme
 
-        [$action, $fields] = $this->approve();
+        $this->supervisor(['skills.write'], 'chef2');
+        $html = $this->post(route('supervision.store'), ['username' => 'chef2', 'pin' => '4821'])->assertOk()->getContent();
+        preg_match('/action="([^"]+)" id="supervision-replay"/', $html, $m);
+        preg_match_all('/<input type="hidden" name="([^"]+)" value="([^"]*)"/', $html, $f, PREG_SET_ORDER);
+        [$action, $fields] = [html_entity_decode($m[1]), collect($f)->mapWithKeys(fn ($x) => [html_entity_decode($x[1]) => html_entity_decode($x[2])])->all()];
         $granted = $log('supervision.granted');
-        $this->assertSame($supervisor->id, $granted->subject_id);
+        $this->assertSame('chef2 (Superviseur chef2)', $granted->meta['superviseur']);
+        $this->assertSame('api', $granted->meta['source']);
         $this->assertSame('POST /admin/competences', $granted->meta['requête']);
 
         $this->post($action, $fields);
         $used = $log('supervision.used');
         $this->assertSame(['skills.write'], $used->meta['opérations']);
-        $this->assertSame($supervisor->id, $used->subject_id);
+        $this->assertSame('chef2 (Superviseur chef2)', $used->meta['superviseur']);
 
         $this->post($action, $fields); // jeton réutilisé
         $this->assertSame('jeton inconnu, expiré ou déjà utilisé', $log('supervision.rejected')->meta['raison']);
@@ -210,7 +229,7 @@ class SupervisionTest extends TestCase
         $this->assertStringNotContainsString('4821', AuditLog::all()->toJson()); // jamais le PIN
     }
 
-    public function test_super_admin_pages_are_unlocked_for_admins_by_another_super_admin(): void
+    public function test_super_admin_pages_are_unlocked_by_a_supervisor_of_the_platform(): void
     {
         $superAdmin = User::factory()->create(['global_role' => 'superadmin']);
         $route = route('admin.audit.index');
@@ -218,11 +237,7 @@ class SupervisionTest extends TestCase
         // Sans superviseur habilité : refus habituel.
         $this->actingAs($this->admin)->get($route)->assertForbidden();
 
-        // Superviseur rattaché à un simple administrateur : insuffisant.
         $this->supervisor(['audit.read']);
-        $this->get($route)->assertForbidden();
-
-        Supervisor::query()->update(['user_id' => $superAdmin->id]);
         $this->get($route)->assertRedirect(route('supervision.show'));
         $redirect = $this->post(route('supervision.store'), ['username' => 'chef', 'pin' => '4821'])->assertRedirect()->headers->get('Location');
         $this->get($redirect)->assertOk();
@@ -235,14 +250,9 @@ class SupervisionTest extends TestCase
         $this->actingAs($superAdmin)->get($route)->assertOk();
     }
 
-    public function test_super_admin_cannot_unlock_for_themselves_and_privileged_2fa_reset_stays_closed(): void
+    public function test_privileged_2fa_reset_stays_closed(): void
     {
-        $superAdmin = User::factory()->create(['global_role' => 'superadmin']);
-        $this->supervisor(['two_factor.reset', 'ip_bans.manage'], ['user_id' => $this->admin->id]);
-        Supervisor::query()->update(['user_id' => $superAdmin->id]);
-
-        // Le demandeur ne peut pas être son propre superviseur.
-        $this->assertFalse(Supervision::canSupervise(Supervisor::sole(), ['ip_bans.manage'], $superAdmin));
+        $this->supervisor(['two_factor.reset', 'ip_bans.manage']);
 
         $contributor = User::factory()->create(['global_role' => 'user']);
         $otherAdmin = User::factory()->admin()->create();
