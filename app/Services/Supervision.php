@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Models\Article;
-use App\Models\Supervisor;
 use App\Models\User;
 use App\Support\ServicePermissions;
 use Illuminate\Http\Request;
@@ -12,18 +11,36 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use LeoFranz\SupervisionClient\SupervisionClient;
+use LeoFranz\SupervisionClient\VerificationResult;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Supervision des opérations : une requête refusée faute d'habilitation est
  * mise en attente (session), validée par un superviseur (identifiant + PIN),
  * puis rejouée avec un bypass à usage unique (cache, jamais en session).
+ *
+ * Les superviseurs et leurs habilitations sont gérés sur la plateforme de
+ * supervision centralisée (leofranz/supervision-client) : la vérification passe
+ * par son API, ou par la copie locale synchronisée si elle est injoignable.
  */
 class Supervision
 {
     public const PENDING_KEY = 'supervision.pending';
 
     public const BYPASS_FIELD = '_supervision_bypass';
+
+    /** Règles de validation du formulaire superviseur (identifiant ≤ 32, PIN de 4 à 12 chiffres). */
+    public const RULES = [
+        'username' => ['required', 'string', 'max:32'],
+        'pin'      => ['required', 'digits_between:4,12'],
+    ];
+
+    public const ATTRIBUTES = ['username' => 'identifiant superviseur', 'pin' => 'code PIN'];
+
+    /** Résultats arrêtant la vérification des opérations suivantes (identifiants, verrou, plateforme). */
+    protected const BLOCKING = ['locked', 'invalid_credentials', 'inactive', 'unavailable', 'platform_rejected'];
 
     /** Opérations (habilitations) mises en jeu par une vérification d'autorisation refusée. */
     public static function operationsFor(string $ability, array $arguments): array
@@ -76,17 +93,104 @@ class Supervision
     }
 
     /**
-     * Superviseur pouvant valider ces opérations pour ce compte : pour celles des
-     * super-administrateurs, seul un superviseur super-administrateur autre que le demandeur.
+     * Un superviseur peut-il valider l'une de ces opérations ? D'après la copie
+     * locale synchronisée ; sans copie, supposé si la plateforme est configurée.
      */
-    public static function canSupervise(Supervisor $supervisor, array $operations, ?User $requester): bool
+    public static function available(array $operations): bool
     {
-        if (! $supervisor->isUsable() || ! $supervisor->grantable($operations)) {
+        if (! $operations) {
             return false;
         }
+        $snapshot = once(fn () => app(SupervisionClient::class)->store()->snapshot());
+        if (! $snapshot) {
+            return filled(config('supervision.url')) && filled(config('supervision.key'));
+        }
 
-        return ! array_intersect($operations, ServicePermissions::SUPER_ADMIN)
-            || ($supervisor->user->isSuperAdmin() && $supervisor->user_id !== $requester?->id);
+        return collect($snapshot['supervisors'] ?? [])->contains(fn (array $s) => array_intersect($operations, $s['permissions'] ?? [])
+            && (empty($s['expires_at']) || now()->lt($s['expires_at'])));
+    }
+
+    /**
+     * Vérifie l'identifiant et le PIN auprès de la plateforme, opération par opération,
+     * et journalise le résultat. Renvoie les opérations accordées et le superviseur.
+     *
+     * @param  list<string>  $operations
+     * @return array{operations: list<string>, supervisor: array{identifier: string, name: ?string}}
+     *
+     * @throws ValidationException identifiants refusés ou aucune opération accordée (champ « pin »)
+     */
+    public static function verify(Request $request, string $identifier, string $pin, array $operations, array $context = []): array
+    {
+        $audit = app(AuditTrail::class);
+        $client = app(SupervisionClient::class);
+        $actor = $request->user()?->name ?? 'visiteur ('.$request->ip().')';
+        $granted = [];
+        $supervisor = null;
+        $result = null;
+
+        foreach ($operations as $operation) {
+            $result = $client->verify($identifier, $pin, $operation, $actor, $context);
+            if ($result->granted) {
+                $granted[] = $operation;
+                $supervisor = $result->supervisor;
+            } elseif (in_array($result->result, self::BLOCKING, true)) {
+                break;
+            }
+        }
+
+        if (! $granted) {
+            $audit->record($result?->result === 'locked' ? 'supervision.locked' : 'supervision.failed', meta: array_filter([
+                'identifiant' => $identifier,
+                'raison'      => $result ? self::reason($result) : null,
+                'source'      => $result?->source,
+                'opérations'  => $operations,
+            ] + $context), force: true);
+
+            throw ValidationException::withMessages(['pin' => self::message($result)]);
+        }
+
+        $supervisor = ['identifier' => $supervisor['identifier'] ?? $identifier, 'name' => $supervisor['name'] ?? null];
+        $audit->record('supervision.granted', meta: [
+            'superviseur' => self::supervisorLabel($supervisor),
+            'compte'      => $actor,
+            'opérations'  => $granted,
+            'source'      => $result->source,
+        ] + $context, force: true);
+
+        return ['operations' => $granted, 'supervisor' => $supervisor];
+    }
+
+    /** « 0012 (Léo FRANZ) » */
+    public static function supervisorLabel(?array $supervisor): ?string
+    {
+        return $supervisor ? $supervisor['identifier'].(! empty($supervisor['name']) ? ' ('.$supervisor['name'].')' : '') : null;
+    }
+
+    /** Message affiché à l'utilisateur : générique, sauf verrouillage et indisponibilité. */
+    protected static function message(?VerificationResult $result): string
+    {
+        return match ($result?->result) {
+            'locked'                         => 'Identifiant superviseur verrouillé temporairement (trop de tentatives) : réessayez dans 15 minutes.',
+            'unavailable', 'platform_rejected' => 'La supervision est momentanément indisponible : réessayez plus tard.',
+            'forbidden', 'unknown_permission', 'not_assigned' => 'Ce superviseur n\'est pas habilité à valider cette opération.',
+            default                          => 'Identifiant ou code PIN incorrect, ou superviseur désactivé.',
+        };
+    }
+
+    /** Raison détaillée inscrite au journal d'activité. */
+    protected static function reason(VerificationResult $result): string
+    {
+        return match ($result->result) {
+            'locked'              => 'identifiant verrouillé (trop de tentatives)',
+            'invalid_credentials' => 'identifiant ou PIN invalide',
+            'inactive'            => 'superviseur désactivé',
+            'unknown_permission'  => 'opération absente du catalogue de la plateforme',
+            'not_assigned'        => 'superviseur non affecté à l\'application',
+            'forbidden'           => 'opération non autorisée pour ce superviseur',
+            'unavailable'         => 'plateforme injoignable et copie locale indisponible',
+            'platform_rejected'   => 'requête refusée par la plateforme'.($result->message ? ' : '.$result->message : ''),
+            default               => $result->result,
+        };
     }
 
     /** Réponse au refus : écran superviseur si l'opération est débloquable, sinon null (403 habituel). */
@@ -112,7 +216,7 @@ class Supervision
 
         if (! $user || $request->expectsJson()
             || $request->attributes->has('supervision.granted') || $request->is('supervision', 'supervision/*')
-            || ! $this->anySupervisorFor($operations, $user)) {
+            || ! self::available($operations)) {
             return null;
         }
 
@@ -148,16 +252,10 @@ class Supervision
         return $target instanceof User && $target->global_role !== 'user';
     }
 
-    /** Opérations qu'un superviseur actif pourrait valider pour ce compte (affichage des actions). */
+    /** Opérations qu'un superviseur pourrait valider pour ce compte (affichage des actions). */
     public static function canBeRequested(User $user, array $operations): bool
     {
-        return self::concerns($user, $operations) && app(self::class)->anySupervisorFor($operations, $user);
-    }
-
-    public function anySupervisorFor(array $operations, ?User $requester = null): bool
-    {
-        return once(fn () => Supervisor::with('user')->where('is_active', true)->get())
-            ->contains(fn (Supervisor $s) => self::canSupervise($s, $operations, $requester));
+        return self::concerns($user, $operations) && self::available($operations);
     }
 
     public function pending(Request $request): ?array
@@ -183,18 +281,18 @@ class Supervision
     }
 
     /** Bypass à usage unique pour la requête en attente ; renvoie le jeton. */
-    public function grant(Request $request, array $pending, Supervisor $supervisor): string
+    public function grant(Request $request, array $pending, array $operations, array $supervisor): string
     {
         $token = Str::random(48);
         Cache::put('supervision.bypass.'.$token, [
             'user_id'    => $pending['user_id'],
             'method'     => $pending['method'],
             'path'       => $pending['path'],
-            'operations' => $supervisor->grantable($pending['operations']),
+            'operations' => $operations,
             'files'      => $pending['files'],
             'pending_id' => $pending['id'],
             'referer'    => $pending['referer'],
-            'supervisor' => $supervisor->id,
+            'supervisor' => self::supervisorLabel($supervisor),
         ], now()->addMinutes(2));
         $this->discardPending($request, keepFiles: true);
 
@@ -214,16 +312,18 @@ class Supervision
         $bypass = Cache::pull('supervision.bypass.'.$token);
         if (! $bypass || $bypass['user_id'] !== $request->user()?->id
             || $bypass['method'] !== $request->method() || $bypass['path'] !== $request->path()) {
-            app(AuditTrail::class)->record('supervision.rejected', $bypass ? Supervisor::find($bypass['supervisor']) : null, meta: [
+            app(AuditTrail::class)->record('supervision.rejected', meta: array_filter([
+                'superviseur' => $bypass['supervisor'] ?? null,
                 'raison'  => ! $bypass ? 'jeton inconnu, expiré ou déjà utilisé' : 'jeton présenté pour une autre requête ou un autre compte',
                 'requête' => $request->method().' /'.$request->path(),
-            ], force: true);
+            ]), force: true);
 
             return;
         }
 
         $request->attributes->set('supervision.granted', $bypass['operations']);
-        app(AuditTrail::class)->record('supervision.used', Supervisor::find($bypass['supervisor']), meta: [
+        app(AuditTrail::class)->record('supervision.used', meta: [
+            'superviseur' => $bypass['supervisor'],
             'compte'     => $request->user()->name,
             'opérations' => $bypass['operations'],
             'requête'    => $request->method().' /'.$request->path(),

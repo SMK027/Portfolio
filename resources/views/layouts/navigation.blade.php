@@ -30,7 +30,7 @@
     };
 
     // Pages des super-administrateurs : affichées aux autres comptes si un superviseur
-    // super-administrateur peut en valider l'accès (App\Services\Supervision).
+    // de la plateforme centrale peut en valider l'accès (App\Services\Supervision).
     $superAdminPages = [
         ['admin.service-accounts.index', 'Comptes de service et bots', 'cog', 'admin.service-accounts.*', 'service_accounts.manage'],
         ['admin.supervisors.index', 'Superviseurs', 'lock', 'admin.supervisors.*', 'supervisors.manage'],
@@ -44,9 +44,7 @@
         ['admin.diagnostics', 'Diagnostic', 'wrench', 'admin.diagnostics*', 'diagnostics.read'],
     ];
     if (! $user->isSuperAdmin() && \App\Services\Supervision::concerns($user, ['audit.read'])) {
-        $supervisors = \App\Models\Supervisor::with('user')->where('is_active', true)->get();
-        $superAdminPages = array_filter($superAdminPages, fn ($page) => $supervisors
-            ->contains(fn ($s) => \App\Services\Supervision::canSupervise($s, [$page[4]], $user)));
+        $superAdminPages = array_filter($superAdminPages, fn ($page) => \App\Services\Supervision::available([$page[4]]));
     } elseif (! $user->isSuperAdmin()) {
         $superAdminPages = [];
     }

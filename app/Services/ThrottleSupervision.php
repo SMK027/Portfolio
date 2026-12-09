@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Models\Supervisor;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
@@ -38,8 +37,7 @@ class ThrottleSupervision
 
     public function anySupervisor(): bool
     {
-        return Supervisor::with('user')->where('is_active', true)->get()
-            ->contains(fn (Supervisor $s) => $s->isUsable() && $s->grantable([self::OPERATION]));
+        return Supervision::available([self::OPERATION]);
     }
 
     /** Met la requête bloquée en attente de validation (15 minutes). */
@@ -70,7 +68,7 @@ class ThrottleSupervision
     }
 
     /** Validation accordée : jeton à usage unique (2 minutes) pour rejouer la requête. */
-    public function grant(Request $request, array $pending, Supervisor $supervisor): string
+    public function grant(Request $request, array $pending, array $supervisor): string
     {
         $token = Str::random(48);
         // Lien avec la session du visiteur (nonce, robuste à une régénération de l'identifiant).
@@ -81,7 +79,7 @@ class ThrottleSupervision
             'method'     => $pending['method'],
             'path'       => $pending['path'],
             'referer'    => $pending['referer'],
-            'supervisor' => $supervisor->id,
+            'supervisor' => Supervision::supervisorLabel($supervisor),
         ], now()->addMinutes(2));
         $request->session()->forget(self::PENDING_KEY);
 
@@ -103,7 +101,8 @@ class ThrottleSupervision
         $valid = $bypass && is_string($nonce) && hash_equals($bypass['nonce'], $nonce)
             && $bypass['method'] === $request->method() && $bypass['path'] === $request->path();
 
-        app(AuditTrail::class)->record($valid ? 'supervision.used' : 'supervision.rejected', $bypass ? Supervisor::find($bypass['supervisor']) : null, meta: array_filter([
+        app(AuditTrail::class)->record($valid ? 'supervision.used' : 'supervision.rejected', meta: array_filter([
+            'superviseur' => $bypass['supervisor'] ?? null,
             'opérations' => $valid ? [self::OPERATION] : null,
             'raison'     => $valid ? null : (! $bypass ? 'jeton inconnu, expiré ou déjà utilisé' : 'jeton présenté pour une autre requête ou une autre session'),
             'requête'    => $request->method().' /'.$request->path(),

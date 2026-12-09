@@ -15,7 +15,7 @@
             </div>
             <div>
                 <label for="sv-pin" class="form-label">Code PIN</label>
-                <input id="sv-pin" name="pin" type="password" inputmode="numeric" required minlength="4" maxlength="8" autocomplete="off" class="form-input">
+                <input id="sv-pin" name="pin" type="password" inputmode="numeric" required minlength="4" maxlength="12" autocomplete="off" class="form-input">
                 @foreach ($errors->get('pin') + $errors->get('username') as $message)
                     <p class="form-error">{{ $message }}</p>
                 @endforeach

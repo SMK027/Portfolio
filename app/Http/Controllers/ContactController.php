@@ -8,14 +8,13 @@ use App\Mail\ContactVerificationCode;
 use App\Models\ContactMessage;
 use App\Models\ContactVerification;
 use App\Models\Profile;
-use App\Models\Supervisor;
+use App\Services\Supervision;
 use App\Services\AuditTrail;
 use App\Services\DiscordNotifier;
 use App\Services\Recaptcha;
 use App\Services\SafeMailer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -125,48 +124,20 @@ class ContactController extends Controller
                 ->with('error', __('Votre demande a expiré : merci de remplir à nouveau le formulaire.'));
         }
 
-        $data = $request->validate([
-            'username' => ['required', 'string', 'max:50'],
-            'pin'      => ['required', 'digits_between:4,8'],
-        ], [], ['username' => 'identifiant superviseur', 'pin' => 'code PIN']);
+        $data = $request->validate(Supervision::RULES, [], Supervision::ATTRIBUTES);
 
-        $key = 'contact-supervision:'.$request->ip().'|'.strtolower($data['username']);
-        if (RateLimiter::tooManyAttempts($key, 5)) {
-            $audit->record('supervision.locked', Supervisor::where('username', $data['username'])->first(), meta: [
-                'identifiant' => $data['username'],
-                'requête'     => 'POST /'.$request->path(),
-            ], force: true);
-
-            throw ValidationException::withMessages(['pin' => 'Trop de tentatives : réessayez dans '.ceil(RateLimiter::availableIn($key) / 60).' minute(s).']);
-        }
-
-        $supervisor = Supervisor::with('user')->where('username', $data['username'])->first();
-        $valid = $supervisor && $supervisor->checkPin($data['pin']) && $supervisor->isUsable();
-
-        if (! $valid || ! $supervisor->grantable([self::SKIP_OPERATION])) {
-            RateLimiter::hit($key, 300);
-            $audit->record('supervision.failed', $supervisor, meta: [
-                'identifiant' => $data['username'],
-                'raison'      => ! $valid ? 'identifiant, PIN ou superviseur invalide' : 'opération non autorisée pour ce superviseur',
-                'opération'   => 'POST /'.$request->path(),
-            ], force: true);
-
-            throw ValidationException::withMessages(['pin' => ! $valid
-                ? 'Identifiant ou code PIN incorrect, ou superviseur désactivé.'
-                : 'Ce superviseur n\'est pas habilité à valider cette opération.']);
-        }
-
-        RateLimiter::clear($key);
-        $supervisor->forceFill(['last_used_at' => now()])->saveQuietly();
+        $check = Supervision::verify($request, $data['username'], $data['pin'], [self::SKIP_OPERATION], [
+            'e-mail'  => $verification->email,
+            'requête' => 'POST /'.$request->path(),
+        ]);
 
         $response = $this->complete($request, $mailer, $verification,
             'Merci ! Votre message a bien été envoyé (validation superviseur), je vous répondrai rapidement.');
 
-        $audit->record('supervision.granted', $supervisor, meta: [
-            'opérations' => [self::SKIP_OPERATION],
-            'e-mail'     => $verification->email,
-            'message'    => $verification->contact_message_id,
-            'requête'    => 'POST /'.$request->path(),
+        $audit->record('supervision.used', meta: [
+            'superviseur' => Supervision::supervisorLabel($check['supervisor']),
+            'opérations'  => [self::SKIP_OPERATION],
+            'message'     => $verification->contact_message_id,
         ], force: true);
 
         return $response;
@@ -192,8 +163,7 @@ class ContactController extends Controller
 
     private function anySupervisor(): bool
     {
-        return Supervisor::with('user')->where('is_active', true)->get()
-            ->contains(fn (Supervisor $s) => $s->isUsable() && $s->grantable([self::SKIP_OPERATION]));
+        return Supervision::available([self::SKIP_OPERATION]);
     }
 
     public function resend(Request $request, SafeMailer $mailer): RedirectResponse
