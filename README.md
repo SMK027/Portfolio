@@ -149,10 +149,13 @@ Les fichiers de projets sont servis par l'application et suivent la visibilité 
 
 Dans le formulaire, l'auteur et les co-auteurs se choisissent par auto-complétion (nom, identifiant ou e-mail).
 
-**Supervision des opérations** (*Comptes et sécurité → Superviseurs*, super-administrateurs) : quand un compte personnel, un contributeur ou un bot tente une opération pour laquelle il n'est pas habilité (consulter, créer, modifier, supprimer…), un superviseur peut la valider avec son identifiant et son code PIN (4 à 8 chiffres, haché et salé) :
-- chaque superviseur est rattaché à un administrateur actif, peut être désactivé, et ne valide que les opérations cochées ; le réattribuer impose un nouveau PIN ;
+**Supervision des opérations** (plateforme de supervision centralisée, package `leofranz/supervision-client`) : quand un compte personnel, un contributeur ou un bot tente une opération pour laquelle il n'est pas habilité (consulter, créer, modifier, supprimer…), un superviseur peut la valider avec son identifiant et son code PIN (4 à 12 chiffres) :
+- les superviseurs, leurs affectations et les opérations qu'ils peuvent valider sont gérés sur la plateforme centrale, commune à toutes les applications ; le catalogue des opérations (`ServicePermissions::catalog()`) lui est déclaré à chaque synchronisation ;
+- l'identifiant et le PIN sont vérifiés par l'API de la plateforme, opération par opération ; si elle est injoignable, sur la copie locale synchronisée toutes les 5 min (`storage/app/private/supervision`, 7 jours au plus), les validations locales étant remontées ensuite ;
 - la requête (champs et fichiers) est mise en attente 15 min en session, puis rejouée automatiquement ; le bypass est à usage unique, valable 2 min, limité à cette opération et jamais conservé en session ;
-- aucun bypass ne permet de modifier un compte autre qu'un contributeur ; sans superviseur habilité, l'opération est simplement refusée ; PIN limités à 5 essais par 5 min ; validations et échecs au journal d'activité.
+- aucun bypass ne permet de modifier un compte autre qu'un contributeur ; sans superviseur habilité, l'opération est simplement refusée ; 5 PIN erronés verrouillent l'identifiant 15 min ; validations et échecs au journal d'activité (et au journal central).
+
+Configuration : `SUPERVISION_URL`, `SUPERVISION_KEY` (clé d'API de l'application sur la plateforme), `SUPERVISION_TIMEOUT`, `SUPERVISION_FALLBACK`, `SUPERVISION_FALLBACK_MAX_AGE`, `SUPERVISION_SCHEDULE` ; `php artisan supervision:sync` et `php artisan supervision:status`. Le package provient d'un dépôt Git privé : construire l'image avec l'agent SSH (`eval "$(ssh-agent)" && ssh-add ~/.ssh/deploy_supervision && docker compose build --ssh default`).
 
 **Double authentification** (*Mon compte → Double authentification*, comptes humains uniquement — jamais les bots ni les comptes de service) :
 - **clés de sécurité** (WebAuthn / FIDO2 : YubiKey, Titan, empreinte ou visage de l'appareil…) et/ou **application d'authentification** (codes TOTP à 6 chiffres : Google Authenticator, Authy, 1Password…) ;
