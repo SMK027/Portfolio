@@ -185,6 +185,23 @@ final class ServicePermissions
         return array_merge(self::GROUPS, self::SUPERVISION_ONLY);
     }
 
+    /**
+     * Catalogue déclaré à la plateforme de supervision centralisée (config/supervision.php).
+     *
+     * @return array<string, array{label: string, group: string}>
+     */
+    public static function catalog(): array
+    {
+        $catalog = [];
+        foreach (self::supervisable() as $group => $permissions) {
+            foreach ($permissions as $key => $label) {
+                $catalog[$key] = ['label' => $label, 'group' => $group];
+            }
+        }
+
+        return $catalog;
+    }
+
     public static function label(string $permission): string
     {
         return array_merge(...array_values(self::supervisable()))[$permission] ?? $permission;

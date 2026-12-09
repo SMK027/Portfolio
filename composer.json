@@ -15,6 +15,7 @@
         "laravel/tinker": "^3.0",
         "lbuchs/webauthn": "^2.2",
         "league/commonmark": "^2.10",
+        "leofranz/supervision-client": "^1.0",
         "maxmind-db/reader": "^1.14",
         "phpoffice/phpspreadsheet": "*"
     },
@@ -91,5 +92,10 @@
         }
     },
     "minimum-stability": "stable",
-    "prefer-stable": true
+    "prefer-stable": true,
+    "repositories": [{
+        "name": "supervision",
+        "type": "vcs",
+        "url": "ssh://git@git.leofranz.fr:2222/lfranz26/supervision-package.git"
+    }]
 }
