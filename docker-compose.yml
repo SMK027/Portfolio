@@ -8,7 +8,12 @@
 
 services:
   app:
-    build: .
+    # Le client de supervision vient d'un dépôt Git privé : construire avec
+    #   eval "$(ssh-agent)" && ssh-add ~/.ssh/deploy_supervision && docker compose build --ssh default
+    build:
+      context: .
+      ssh:
+        - default
     # Accès direct réservé à la machine hôte (diagnostic : curl -I http://127.0.0.1:8089) ;
     # le trafic public passe par Traefik via le réseau « proxy ».
     ports:
@@ -77,6 +82,13 @@ services:
       # Sauvegardes surveillées (dossier monté ci-dessus, ex. /backups)
       - BACKUP_PATH=${BACKUP_PATH:-}
       - BACKUP_MAX_AGE_HOURS=${BACKUP_MAX_AGE_HOURS:-26}
+      # Plateforme de supervision centralisée (copie locale dans storage/app/private/supervision)
+      - SUPERVISION_URL=${SUPERVISION_URL:-https://supervision.leofranz.fr}
+      - SUPERVISION_KEY=${SUPERVISION_KEY:-}
+      - SUPERVISION_TIMEOUT=${SUPERVISION_TIMEOUT:-3}
+      - SUPERVISION_FALLBACK=${SUPERVISION_FALLBACK:-true}
+      - SUPERVISION_FALLBACK_MAX_AGE=${SUPERVISION_FALLBACK_MAX_AGE:-168}
+      - SUPERVISION_SCHEDULE=${SUPERVISION_SCHEDULE:-*/5 * * * *}
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.${COMPOSE_PROJECT_NAME}.rule=Host(`${APP_DOMAIN:-app.example.com}`)"

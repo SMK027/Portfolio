@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 FROM php:8.3-apache AS app
 
 # Dépendances système
@@ -11,6 +12,7 @@ RUN apt-get update && apt-get install -y \
     zip \
     unzip \
     git \
+    openssh-client \
     curl \
     cron \
     && docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp \
@@ -48,7 +50,10 @@ WORKDIR /var/www/html
 COPY . .
 
 # Installer les dépendances PHP (sans dev)
-RUN composer install --no-dev --optimize-autoloader
+# Dépôt privé du client de supervision (leofranz/supervision-client) : clé SSH
+# transmise par l'agent de BuildKit (docker compose build --ssh default), jamais copiée dans l'image.
+RUN mkdir -p ~/.ssh && ssh-keyscan -p 2222 git.leofranz.fr >> ~/.ssh/known_hosts 2>/dev/null
+RUN --mount=type=ssh composer install --no-dev --optimize-autoloader --no-interaction
 
 # Permissions Laravel (storage + bootstrap/cache)
 RUN chown -R www-data:www-data /var/www/html \
