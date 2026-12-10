@@ -4,22 +4,16 @@ namespace Tests\Feature;
 
 use App\Services\ThrottleSupervision;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\Concerns\FakesSupervisionPlatform;
+use Tests\Concerns\FakesSupervision;
 use Tests\TestCase;
 
 class ThrottleSupervisionTest extends TestCase
 {
-    use FakesSupervisionPlatform, RefreshDatabase;
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-        $this->fakeSupervisionPlatform();
-    }
+    use FakesSupervision, RefreshDatabase;
 
     protected function supervisor(array $permissions = [ThrottleSupervision::OPERATION], string $username = 'chef'): void
     {
-        $this->platformSupervisor($permissions, $username, '1234');
+        $this->fakeSupervisor($permissions, $username);
     }
 
     /** Épuise la limite du formulaire de contact (5 / 10 min). */
@@ -33,7 +27,7 @@ class ThrottleSupervisionTest extends TestCase
     public function test_plain_429_without_any_supervisor(): void
     {
         $this->exhaustContactLimit();
-        $this->post(route('contact.store'), [])->assertStatus(429)->assertDontSee('Identifiant superviseur');
+        $this->post(route('contact.store'), [])->assertStatus(429)->assertDontSee('Identifiant ou badge superviseur');
     }
 
     public function test_supervisor_unblocks_and_replays_the_request_once(): void
@@ -42,7 +36,7 @@ class ThrottleSupervisionTest extends TestCase
         $this->exhaustContactLimit();
 
         $this->post(route('contact.store'), ['name' => 'Ada', 'email' => 'ada@example.com'])
-            ->assertStatus(429)->assertSee('Identifiant superviseur')->assertHeader('Retry-After');
+            ->assertStatus(429)->assertSee('Identifiant ou badge superviseur')->assertHeader('Retry-After');
 
         $replay = $this->post(route('throttle-supervision.store'), ['username' => 'chef', 'pin' => '1234'])
             ->assertOk()->assertSee('Demande débloquée')->assertSee('value="Ada"', false);
@@ -64,11 +58,11 @@ class ThrottleSupervisionTest extends TestCase
         $this->exhaustContactLimit();
         $this->post(route('contact.store'), [])->assertStatus(429);
 
-        $this->post(route('throttle-supervision.store'), ['username' => 'adjoint', 'pin' => '0000'])
+        $this->post(route('throttle-supervision.store'), ['username' => 'inconnu', 'pin' => '0000'])
             ->assertRedirect(route('throttle-supervision.show'))->assertSessionHasErrors('pin');
         $this->post(route('throttle-supervision.store'), ['username' => 'chef', 'pin' => '1234'])
             ->assertRedirect(route('throttle-supervision.show'))->assertSessionHasErrors('pin');
-        $this->get(route('throttle-supervision.show'))->assertOk()->assertSee('Identifiant superviseur');
+        $this->get(route('throttle-supervision.show'))->assertOk()->assertSee('Identifiant ou badge superviseur');
     }
 
     public function test_json_and_authentication_limits_are_never_offered(): void

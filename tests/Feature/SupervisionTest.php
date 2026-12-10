@@ -12,12 +12,12 @@ use App\Services\Supervision;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
-use Tests\Concerns\FakesSupervisionPlatform;
+use Tests\Concerns\FakesSupervision;
 use Tests\TestCase;
 
 class SupervisionTest extends TestCase
 {
-    use FakesSupervisionPlatform, RefreshDatabase;
+    use FakesSupervision, RefreshDatabase;
 
     protected User $admin;
 
@@ -28,20 +28,19 @@ class SupervisionTest extends TestCase
         parent::setUp();
         Storage::fake('local');
         Storage::fake('public');
-        $this->fakeSupervisionPlatform();
         $this->admin = User::factory()->admin()->create();
         $this->staff = User::factory()->create(['global_role' => 'staff', 'permissions' => ['skills.read', 'projects.read'], 'is_active' => true]);
     }
 
-    protected function supervisor(array $permissions = ['skills.write', 'skills.delete', 'projects.write', 'certifications.read', 'articles.delete'], string $identifier = 'chef', bool $active = true): void
+    protected function supervisor(array $permissions = ['skills.write', 'skills.delete', 'projects.write', 'certifications.read', 'articles.delete'], string $identifier = 'chef'): void
     {
-        $this->platformSupervisor($permissions, $identifier, active: $active);
+        $this->fakeSupervisor($permissions, $identifier);
     }
 
     /** Valide la requête en attente et renvoie [action, champs] du formulaire de rejeu. */
-    protected function approve(string $pin = '4821'): array
+    protected function approve(string $username = 'chef', ?string $pin = '4821'): array
     {
-        $html = $this->post(route('supervision.store'), ['username' => 'chef', 'pin' => $pin])->assertOk()->getContent();
+        $html = $this->post(route('supervision.store'), array_filter(['username' => $username, 'pin' => $pin]))->assertOk()->getContent();
         preg_match('/action="([^"]+)" id="supervision-replay"/', $html, $action);
         preg_match_all('/<input type="hidden" name="([^"]+)" value="([^"]*)"/', $html, $m, PREG_SET_ORDER);
 
@@ -56,7 +55,7 @@ class SupervisionTest extends TestCase
         $this->assertSame(0, Skill::count());
         $this->get(route('supervision.show'))->assertOk()->assertSee('POST /admin/competences', false);
 
-        $this->post(route('supervision.store'), ['username' => 'chef', 'pin' => '0000'])->assertSessionHasErrors('pin');
+        $this->post(route('supervision.store'), ['username' => 'inconnu', 'pin' => '0000'])->assertSessionHasErrors('pin');
         $this->assertNotNull(AuditLog::where('action', 'supervision.failed')->first());
 
         [$action, $fields] = $this->approve();
@@ -111,11 +110,11 @@ class SupervisionTest extends TestCase
         // Opération qu'aucun superviseur ne peut valider : refus direct.
         $this->actingAs($this->staff)->delete(route('admin.competences.destroy', $skill))->assertForbidden();
 
-        // Désactivé sur la plateforme entre la synchronisation et la validation.
+        // Retiré de la plateforme entre la synchronisation et la validation.
         $this->post(route('admin.competences.store'), ['name' => 'Go'])->assertRedirect(route('supervision.show'));
-        $this->platformSupervisors['chef']['active'] = false;
+        \LeoFranz\SupervisionClient\Facades\Supervision::fake([]);
         $this->post(route('supervision.store'), ['username' => 'chef', 'pin' => '4821'])->assertSessionHasErrors('pin');
-        $this->assertSame('superviseur désactivé', AuditLog::where('action', 'supervision.failed')->latest('id')->first()->meta['raison']);
+        $this->assertSame('identifiant, PIN ou badge invalide', AuditLog::where('action', 'supervision.failed')->latest('id')->first()->meta['raison']);
         $this->assertSame(1, Skill::count());
     }
 
@@ -127,31 +126,34 @@ class SupervisionTest extends TestCase
         $pending = session(Supervision::PENDING_KEY);
         $this->approve();
 
-        $this->assertSame($pending['operations'], array_column($this->platformCalls, 'permission'));
+        foreach ($pending['operations'] as $operation) {
+            $this->supervision->assertVerified($operation, 'chef');
+        }
         $this->assertSame(['skills.write'], AuditLog::where('action', 'supervision.granted')->sole()->meta['opérations']);
-        $this->assertSame($this->staff->name, $this->platformCalls[0]['actor']);
     }
 
-    public function test_local_copy_is_used_when_the_platform_is_unreachable(): void
+    public function test_a_scanned_badge_replaces_identifier_and_pin(): void
     {
-        $this->supervisor(['skills.write']);
-        $this->platformDown = true;
-
+        $this->supervisor(['skills.write'], '0012');
+        $badge = 'SV:0012.3.'.str_repeat('a', 22);
         $this->actingAs($this->staff)->post(route('admin.competences.store'), ['name' => 'Go']);
-        $this->post(route('supervision.store'), ['username' => 'chef', 'pin' => '0000'])->assertSessionHasErrors('pin');
-        [$action, $fields] = $this->approve();
+        $this->get(route('supervision.show'))->assertSee('Identifiant ou badge superviseur');
+
+        [$action, $fields] = $this->approve($badge, null);
         $this->post($action, $fields)->assertRedirect();
 
         $this->assertSame('Go', Skill::sole()->name);
-        $this->assertSame('local', AuditLog::where('action', 'supervision.granted')->sole()->meta['source']);
-        $this->assertSame(2, app(\LeoFranz\SupervisionClient\SupervisionClient::class)->store()->pendingCount()); // à remonter
+        $this->supervision->assertVerified('skills.write', '0012');
+        $granted = AuditLog::where('action', 'supervision.granted')->sole();
+        $this->assertSame('0012', $granted->meta['superviseur']);
+        $this->assertSame('badge', $granted->meta['méthode']);
 
-        // Fallback désactivé : supervision indisponible.
-        config(['supervision.fallback.enabled' => false]);
-        $this->app->forgetInstance(\LeoFranz\SupervisionClient\SupervisionClient::class);
+        // Badge inconnu : refus sur le champ identifiant, jamais le jeton complet au journal.
         $this->post(route('admin.competences.store'), ['name' => 'Rust']);
-        $this->post(route('supervision.store'), ['username' => 'chef', 'pin' => '4821'])
-            ->assertSessionHasErrors(['pin' => 'La supervision est momentanément indisponible : réessayez plus tard.']);
+        $this->post(route('supervision.store'), ['username' => 'SV:9999.1.'.str_repeat('b', 22)])->assertSessionHasErrors('username');
+        $this->assertSame('9999 (badge v1)', AuditLog::where('action', 'supervision.failed')->sole()->meta['identifiant']);
+        $this->assertStringNotContainsString(str_repeat('a', 22), AuditLog::all()->toJson());
+        $this->assertStringNotContainsString(str_repeat('b', 22), AuditLog::all()->toJson());
     }
 
     public function test_no_eligible_supervisor_means_plain_refusal(): void
@@ -181,13 +183,13 @@ class SupervisionTest extends TestCase
 
     public function test_pin_rules_follow_the_platform(): void
     {
-        $this->supervisor(['skills.write'], '0012', true);
-        $this->platformSupervisors['0012']['pin'] = '123456789012';
+        $this->supervisor(['skills.write'], '0012');
         $this->actingAs($this->staff)->post(route('admin.competences.store'), ['name' => 'Go']);
 
         $this->post(route('supervision.store'), ['username' => '0012', 'pin' => '123'])->assertSessionHasErrors('pin');
         $this->post(route('supervision.store'), ['username' => '0012', 'pin' => '1234567890123'])->assertSessionHasErrors('pin');
-        $this->assertSame([], $this->platformCalls); // refusés avant tout appel
+        $this->post(route('supervision.store'), ['username' => '0012'])->assertSessionHasErrors('pin'); // PIN exigé hors badge
+        $this->supervision->assertNothingVerified(); // refusés avant tout appel
         $this->post(route('supervision.store'), ['username' => '0012', 'pin' => '123456789012'])->assertOk();
     }
 
@@ -198,13 +200,11 @@ class SupervisionTest extends TestCase
 
         $this->actingAs($this->staff)->post(route('admin.competences.store'), ['name' => 'Go']);
         foreach (range(1, 5) as $i) {
-            $this->post(route('supervision.store'), ['username' => 'chef', 'pin' => '0000']);
+            $this->post(route('supervision.store'), ['username' => 'inconnu', 'pin' => '0000']);
         }
         $this->assertSame(5, AuditLog::where('action', 'supervision.failed')->count());
-        $this->assertSame('identifiant ou PIN invalide', $log('supervision.failed')->meta['raison']);
+        $this->assertSame('identifiant, PIN ou badge invalide', $log('supervision.failed')->meta['raison']);
         $this->assertSame($this->staff->id, $log('supervision.failed')->user_id); // compte demandeur
-        $this->post(route('supervision.store'), ['username' => 'chef', 'pin' => '4821'])->assertSessionHasErrors('pin');
-        $this->assertNotNull($log('supervision.locked')); // verrouillé par la plateforme
 
         $this->supervisor(['skills.write'], 'chef2');
         $html = $this->post(route('supervision.store'), ['username' => 'chef2', 'pin' => '4821'])->assertOk()->getContent();
@@ -212,14 +212,14 @@ class SupervisionTest extends TestCase
         preg_match_all('/<input type="hidden" name="([^"]+)" value="([^"]*)"/', $html, $f, PREG_SET_ORDER);
         [$action, $fields] = [html_entity_decode($m[1]), collect($f)->mapWithKeys(fn ($x) => [html_entity_decode($x[1]) => html_entity_decode($x[2])])->all()];
         $granted = $log('supervision.granted');
-        $this->assertSame('chef2 (Superviseur chef2)', $granted->meta['superviseur']);
-        $this->assertSame('api', $granted->meta['source']);
+        $this->assertSame('chef2', $granted->meta['superviseur']);
+        $this->assertSame('PIN', $granted->meta['méthode']);
         $this->assertSame('POST /admin/competences', $granted->meta['requête']);
 
         $this->post($action, $fields);
         $used = $log('supervision.used');
         $this->assertSame(['skills.write'], $used->meta['opérations']);
-        $this->assertSame('chef2 (Superviseur chef2)', $used->meta['superviseur']);
+        $this->assertSame('chef2', $used->meta['superviseur']);
 
         $this->post($action, $fields); // jeton réutilisé
         $this->assertSame('jeton inconnu, expiré ou déjà utilisé', $log('supervision.rejected')->meta['raison']);

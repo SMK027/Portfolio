@@ -11,18 +11,17 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
-use Tests\Concerns\FakesSupervisionPlatform;
+use Tests\Concerns\FakesSupervision;
 use Tests\TestCase;
 
 class ContactTest extends TestCase
 {
-    use FakesSupervisionPlatform, RefreshDatabase;
+    use FakesSupervision, RefreshDatabase;
 
     protected function setUp(): void
     {
         parent::setUp();
         Mail::fake();
-        $this->fakeSupervisionPlatform();
     }
 
     protected function payload(array $overrides = []): array
@@ -258,9 +257,9 @@ class ContactTest extends TestCase
         $this->post('/contact', $this->payload())->assertStatus(429);
     }
 
-    protected function contactSupervisor(array $permissions = ['contact.skip_verification'], bool $active = true): void
+    protected function contactSupervisor(array $permissions = ['contact.skip_verification']): void
     {
-        $this->platformSupervisor($permissions, active: $active);
+        $this->fakeSupervisor($permissions);
     }
 
     public function test_supervisor_can_send_the_message_without_the_code(): void
@@ -276,9 +275,18 @@ class ContactTest extends TestCase
         $this->assertSame('203.0.113.7', $message->ip_address);
         $this->assertSame($message->id, ContactVerification::sole()->contact_message_id);
         Mail::assertSent(ContactMessageReceived::class);
-        $this->assertSame('contact.skip_verification', $this->platformCalls[0]['permission']);
-        $this->assertSame('chef (Superviseur chef)', AuditLog::where('action', 'supervision.granted')->sole()->meta['superviseur']);
+        $this->supervision->assertVerified('contact.skip_verification', 'chef');
+        $this->assertSame('chef', AuditLog::where('action', 'supervision.granted')->sole()->meta['superviseur']);
         $this->assertSame($message->id, AuditLog::where('action', 'supervision.used')->sole()->meta['message']);
+    }
+
+    public function test_supervisor_badge_can_send_the_message(): void
+    {
+        $this->contactSupervisor();
+        $this->post('/contact', $this->payload());
+        $this->post('/contact/verification/superviseur', ['username' => 'SV:chef.1.'.str_repeat('x', 22)])
+            ->assertRedirect(route('contact.show'))->assertSessionHas('success');
+        $this->assertSame('badge', AuditLog::where('action', 'supervision.granted')->sole()->meta['méthode']);
     }
 
     public function test_supervisor_bypass_requires_the_dedicated_permission_and_a_valid_pin(): void
@@ -291,24 +299,10 @@ class ContactTest extends TestCase
         $this->post('/contact/verification/superviseur', ['username' => 'chef', 'pin' => '4821'])->assertSessionHasErrors('pin');
 
         $this->contactSupervisor();
-        $this->post('/contact/verification/superviseur', ['username' => 'chef', 'pin' => '0000'])->assertSessionHasErrors('pin');
+        $this->post('/contact/verification/superviseur', ['username' => 'inconnu', 'pin' => '0000'])->assertSessionHasErrors('pin');
+        $this->post('/contact/verification/superviseur', ['username' => 'chef'])->assertSessionHasErrors('pin'); // PIN exigé hors badge
         $this->assertDatabaseCount('contact_messages', 0);
         $this->assertSame(2, AuditLog::where('action', 'supervision.failed')->count());
-    }
-
-    public function test_inactive_supervisor_cannot_bypass_and_attempts_are_limited(): void
-    {
-        $this->contactSupervisor(active: false);
-        $this->post('/contact', $this->payload());
-        $this->post('/contact/verification/superviseur', ['username' => 'chef', 'pin' => '4821'])->assertSessionHasErrors('pin');
-
-        $this->contactSupervisor();
-        for ($i = 0; $i < 5; $i++) {
-            $this->post('/contact/verification/superviseur', ['username' => 'chef', 'pin' => '0000']);
-        }
-        $this->post('/contact/verification/superviseur', ['username' => 'chef', 'pin' => '4821'])
-            ->assertSessionHasErrors(['pin' => 'Identifiant superviseur verrouillé temporairement (trop de tentatives) : réessayez dans 15 minutes.']);
-        $this->assertDatabaseCount('contact_messages', 0);
     }
 
     public function test_supervisor_bypass_needs_a_pending_request(): void

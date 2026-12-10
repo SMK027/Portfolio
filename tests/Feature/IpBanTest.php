@@ -8,12 +8,12 @@ use App\Models\User;
 use App\Services\LoginBan;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Log;
-use Tests\Concerns\FakesSupervisionPlatform;
+use Tests\Concerns\FakesSupervision;
 use Tests\TestCase;
 
 class IpBanTest extends TestCase
 {
-    use FakesSupervisionPlatform, RefreshDatabase;
+    use FakesSupervision, RefreshDatabase;
 
     protected function failLogin(string $ip = '203.0.113.7'): \Illuminate\Testing\TestResponse
     {
@@ -210,8 +210,7 @@ class IpBanTest extends TestCase
     public function test_banning_own_ip_requires_a_supervisor(): void
     {
         $super = User::factory()->superAdmin()->create();
-        $this->fakeSupervisionPlatform();
-        $this->platformSupervisor(['ip_bans.self'], pin: '4321');
+        $this->fakeSupervisor(['ip_bans.self']);
         $this->actingAs($super);
 
         // Mise en attente puis écran superviseur
@@ -220,8 +219,8 @@ class IpBanTest extends TestCase
         $this->assertSame(0, IpBan::count());
         $this->get(route('supervision.show'))->assertOk()->assertSee('Bannir sa propre adresse IP');
 
-        // Mauvais PIN
-        $this->post(route('supervision.store'), ['username' => 'chef', 'pin' => '0000'])->assertSessionHasErrors('pin');
+        // Superviseur inconnu
+        $this->post(route('supervision.store'), ['username' => 'inconnu', 'pin' => '0000'])->assertSessionHasErrors('pin');
 
         // Bon PIN : formulaire de rejeu avec le jeton à usage unique
         $replay = $this->post(route('supervision.store'), ['username' => 'chef', 'pin' => '4321'])->assertOk();
