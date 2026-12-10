@@ -30,6 +30,7 @@ class DiscordNotifier
         'weekly_digest'  => ['Résumé hebdomadaire de l\'activité (lundi matin)', 0x4F46E5],
         'site_status'    => ['Maintenance et file d\'attente : début et fin automatiques', 0xD97706],
         'sandbox'        => ['Machine SSH : arrêt, agent injoignable, quota, connexions refusées, réinitialisations', 0x0F766E],
+        'supervision'    => ['Supervision : copie locale absente ou expirée, puis rétablie', 0xB91C1C],
     ];
 
     /** Adresses de webhook acceptées (empêche d'envoyer des requêtes ailleurs). */

@@ -25,6 +25,7 @@ class Diagnostics
         protected GoogleCalendar $google,
         protected Sandbox $sandbox,
         protected Maintenance $maintenance,
+        protected SupervisionHealth $supervision,
     ) {}
 
     /** @return array{checked_at: string, overall: string, groups: array<string, list<array<string, mixed>>>, errors: list<array<string, string>>, system: array<string, mixed>} */
@@ -34,7 +35,7 @@ class Diagnostics
             'Application' => [$this->environment(), $this->configuration(), $this->maintenanceCheck()],
             'Services'    => [$this->database(), $this->cache(), $this->queue(), $this->scheduler()],
             'Stockage'    => [$this->disk(), $this->writable(), $this->backup()],
-            'Intégrations' => [$this->mail(), $this->googleCalendar(), $this->sandboxCheck()],
+            'Intégrations' => [$this->mail(), $this->googleCalendar(), $this->sandboxCheck(), $this->supervisionCheck()],
         ];
         $states = collect($groups)->flatten(1)->pluck('status');
 
@@ -252,6 +253,20 @@ class Diagnostics
                 return $this->check('Machine SSH', 'error', 'Agent injoignable', $e->getMessage());
             }
         });
+    }
+
+    /** Plateforme de supervision centralisée et copie locale (mode secours). */
+    protected function supervisionCheck(): array
+    {
+        if (! $this->supervision->configured()) {
+            return $this->check('Supervision', 'warning', 'Non configurée', 'Renseignez SUPERVISION_URL et SUPERVISION_KEY : aucune validation superviseur n\'est possible.');
+        }
+        $s = $this->supervision->status();
+
+        return $this->check('Supervision', $s['state'],
+            ($s['reachable'] ? 'Plateforme joignable' : 'Plateforme injoignable').' · synchro '.($s['synced_at']?->diffForHumans() ?? 'jamais'),
+            $s['message'].' '.$s['supervisors'].' superviseur(s), '.$s['badges'].' badge(s) hors ligne, '.$s['pending'].' validation(s) à remonter'
+                .($s['expires_at'] ? ' ; copie utilisable jusqu\'au '.$s['expires_at']->format('d/m/Y H:i').'.' : '.'));
     }
 
     /** Dernières erreurs du journal Laravel (fichier le plus récent). @return list<array<string, string>> */

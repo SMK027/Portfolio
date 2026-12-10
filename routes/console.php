@@ -34,6 +34,9 @@ Schedule::call(fn () => app(\App\Services\AppointmentReminders::class)->send())-
 // Google Agenda : périodes occupées importées (elles bloquent les créneaux de rendez-vous).
 Schedule::call(fn () => app(\App\Services\GoogleCalendar::class)->syncBusy())->everyTenMinutes()->when(fn () => \App\Support\Modules::enabled('rendez_vous'))->name('rendez-vous:google-agenda');
 
+// Supervision centralisée : alerte Discord si la copie locale (mode secours) devient inutilisable.
+Schedule::call(fn () => app(\App\Services\SupervisionHealth::class)->alert(app(\App\Services\DiscordNotifier::class)))->everyFifteenMinutes()->name('supervision:etat');
+
 // Maintenance : début et fin programmés appliqués (et notifiés) même sans visite.
 Schedule::call(fn () => app(\App\Services\Maintenance::class)->isActive())->everyMinute()->name('maintenance:programmation');
 
