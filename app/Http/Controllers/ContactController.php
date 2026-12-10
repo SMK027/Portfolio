@@ -124,7 +124,7 @@ class ContactController extends Controller
                 ->with('error', __('Votre demande a expiré : merci de remplir à nouveau le formulaire.'));
         }
 
-        $data = $request->validate(Supervision::RULES, [], Supervision::ATTRIBUTES);
+        $data = Supervision::validated($request);
 
         $check = Supervision::verify($request, $data['username'], $data['pin'], [self::SKIP_OPERATION], [
             'e-mail'  => $verification->email,

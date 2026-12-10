@@ -84,6 +84,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // L'API répond toujours en JSON (erreurs de validation, 404, 403…).
         $exceptions->shouldRenderJsonWhen(fn ($request) => $request->is('api/*') || $request->expectsJson());
 
+        // Jamais en session après une erreur de validation : PIN superviseur.
+        $exceptions->dontFlash(['current_password', 'password', 'password_confirmation', 'pin']);
+
         // Opération refusée faute d'habilitation : validation par un superviseur (voir App\Services\Supervision).
         $exceptions->render(function (\Throwable $e, \Illuminate\Http\Request $request) {
             if ($e instanceof \Illuminate\Auth\Access\AuthorizationException

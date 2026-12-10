@@ -32,7 +32,7 @@ class ThrottleSupervisionController extends Controller
             return $this->validateAndReplay($request);
         } catch (ValidationException $e) {
             // Retour à l'écran superviseur (et non à la page d'origine, qui a été bloquée).
-            return redirect()->route('throttle-supervision.show')->withErrors($e->errors())->withInput($request->only('username'));
+            return redirect()->route('throttle-supervision.show')->withErrors($e->errors())->withInput(\LeoFranz\SupervisionClient\SupervisionClient::isBadgeToken((string) $request->input('username')) ? [] : $request->only('username'));
         }
     }
 
@@ -43,7 +43,7 @@ class ThrottleSupervisionController extends Controller
             return redirect()->to(url('/'))->with('error', 'Aucune opération en attente (délai dépassé ?). Recommencez.');
         }
 
-        $data = $request->validate(Supervision::RULES, [], Supervision::ATTRIBUTES);
+        $data = Supervision::validated($request);
 
         $check = Supervision::verify($request, $data['username'], $data['pin'], [ThrottleSupervision::OPERATION], [
             'requête' => $pending['method'].' /'.$pending['path'],

@@ -31,13 +31,33 @@ class Supervision
 
     public const BYPASS_FIELD = '_supervision_bypass';
 
-    /** Règles de validation du formulaire superviseur (identifiant ≤ 32, PIN de 4 à 12 chiffres). */
-    public const RULES = [
-        'username' => ['required', 'string', 'max:32'],
-        'pin'      => ['required', 'digits_between:4,12'],
-    ];
+    public const ATTRIBUTES = ['username' => 'identifiant ou badge superviseur', 'pin' => 'code PIN'];
 
-    public const ATTRIBUTES = ['username' => 'identifiant superviseur', 'pin' => 'code PIN'];
+    /**
+     * Identifiant (≤ 32) + PIN de 4 à 12 chiffres, ou badge scanné « SV:… » sans PIN.
+     *
+     * @return array{username: string, pin: ?string}
+     */
+    public static function validated(Request $request): array
+    {
+        $badge = SupervisionClient::isBadgeToken((string) $request->input('username'));
+
+        return $request->validate([
+            'username' => $badge ? ['required', 'string', 'max:255'] : ['required', 'string', 'max:32'],
+            'pin'      => $badge ? ['exclude'] : ['required', 'digits_between:4,12'],
+        ], [], self::ATTRIBUTES) + ['pin' => null];
+    }
+
+    /** Identifiant à journaliser : jamais le jeton complet d'un badge. */
+    public static function loggableIdentifier(string $identifier): string
+    {
+        if (! SupervisionClient::isBadgeToken($identifier)) {
+            return $identifier;
+        }
+        $badge = SupervisionClient::parseBadgeToken($identifier);
+
+        return $badge ? $badge['identifier'].' (badge v'.$badge['version'].')' : 'badge illisible';
+    }
 
     /** Résultats arrêtant la vérification des opérations suivantes (identifiants, verrou, plateforme). */
     protected const BLOCKING = ['locked', 'invalid_credentials', 'inactive', 'unavailable', 'platform_rejected'];
@@ -123,7 +143,7 @@ class Supervision
      *
      * @throws ValidationException identifiants refusés ou aucune opération accordée (champ « pin »)
      */
-    public static function verify(Request $request, string $identifier, string $pin, array $operations, array $context = []): array
+    public static function verify(Request $request, string $identifier, ?string $pin, array $operations, array $context = []): array
     {
         $audit = app(AuditTrail::class);
         $client = app(SupervisionClient::class);
@@ -144,21 +164,22 @@ class Supervision
 
         if (! $granted) {
             $audit->record($result?->result === 'locked' ? 'supervision.locked' : 'supervision.failed', meta: array_filter([
-                'identifiant' => $identifier,
+                'identifiant' => self::loggableIdentifier($identifier),
                 'raison'      => $result ? self::reason($result) : null,
                 'source'      => $result?->source,
                 'opérations'  => $operations,
             ] + $context), force: true);
 
-            throw ValidationException::withMessages(['pin' => self::message($result)]);
+            throw ValidationException::withMessages([$pin === null ? 'username' : 'pin' => self::message($result)]);
         }
 
-        $supervisor = ['identifier' => $supervisor['identifier'] ?? $identifier, 'name' => $supervisor['name'] ?? null];
+        $supervisor = ['identifier' => $supervisor['identifier'] ?? self::loggableIdentifier($identifier), 'name' => $supervisor['name'] ?? null];
         $audit->record('supervision.granted', meta: [
             'superviseur' => self::supervisorLabel($supervisor),
             'compte'      => $actor,
             'opérations'  => $granted,
             'source'      => $result->source,
+            'méthode'     => $pin === null ? 'badge' : 'PIN',
         ] + $context, force: true);
 
         return ['operations' => $granted, 'supervisor' => $supervisor];
@@ -167,7 +188,7 @@ class Supervision
     /** « 0012 (Léo FRANZ) » */
     public static function supervisorLabel(?array $supervisor): ?string
     {
-        return $supervisor ? $supervisor['identifier'].(! empty($supervisor['name']) ? ' ('.$supervisor['name'].')' : '') : null;
+        return $supervisor ? $supervisor['identifier'].(! empty($supervisor['name']) && $supervisor['name'] !== $supervisor['identifier'] ? ' ('.$supervisor['name'].')' : '') : null;
     }
 
     /** Message affiché à l'utilisateur : générique, sauf verrouillage et indisponibilité. */
@@ -177,7 +198,7 @@ class Supervision
             'locked'                         => 'Identifiant superviseur verrouillé temporairement (trop de tentatives) : réessayez dans 15 minutes.',
             'unavailable', 'platform_rejected' => 'La supervision est momentanément indisponible : réessayez plus tard.',
             'forbidden', 'unknown_permission', 'not_assigned' => 'Ce superviseur n\'est pas habilité à valider cette opération.',
-            default                          => 'Identifiant ou code PIN incorrect, ou superviseur désactivé.',
+            default                          => 'Identifiant, code PIN ou badge incorrect, ou superviseur désactivé.',
         };
     }
 
@@ -186,7 +207,7 @@ class Supervision
     {
         return match ($result->result) {
             'locked'              => 'identifiant verrouillé (trop de tentatives)',
-            'invalid_credentials' => 'identifiant ou PIN invalide',
+            'invalid_credentials' => 'identifiant, PIN ou badge invalide',
             'inactive'            => 'superviseur désactivé',
             'unknown_permission'  => 'opération absente du catalogue de la plateforme',
             'not_assigned'        => 'superviseur non affecté à l\'application',

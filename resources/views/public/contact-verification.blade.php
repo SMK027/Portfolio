@@ -45,8 +45,7 @@
                     <form method="POST" action="{{ route('contact.supervise') }}" class="mt-4 space-y-4">
                         @csrf
                         <p class="text-xs text-slate-500">{{ __('Un superviseur habilité peut valider l\'envoi du message sans le code reçu par e-mail.') }}</p>
-                        <x-form.input name="username" label="Identifiant superviseur" required maxlength="32" autocomplete="off" />
-                        <x-form.input name="pin" type="password" label="Code PIN" required inputmode="numeric" maxlength="12" autocomplete="off" />
+                        <x-supervision-fields />
                         <button type="submit" class="btn-secondary w-full justify-center">{{ __('Valider l\'envoi') }}</button>
                     </form>
                 </details>

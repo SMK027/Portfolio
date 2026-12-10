@@ -36,7 +36,7 @@ class SupervisionController extends Controller
             return redirect()->route('dashboard')->with('error', 'Aucune opération en attente (délai dépassé ?). Recommencez.');
         }
 
-        $data = $request->validate(Supervision::RULES, [], Supervision::ATTRIBUTES);
+        $data = Supervision::validated($request);
 
         $check = Supervision::verify($request, $data['username'], $data['pin'], $pending['operations'], [
             'requête' => $pending['method'].' /'.$pending['path'],

@@ -20,8 +20,7 @@
 
             <form method="POST" action="{{ route('supervision.store') }}" class="space-y-4">
                 @csrf
-                <x-form.input name="username" label="Identifiant superviseur" required autocomplete="off" autofocus maxlength="32" />
-                <x-form.input name="pin" type="password" label="Code PIN" required inputmode="numeric" pattern="[0-9]{4,12}" minlength="4" maxlength="12" autocomplete="off" />
+                <x-supervision-fields autofocus />
                 <div class="flex flex-wrap gap-2">
                     <button class="btn-primary"><x-icon name="lock" class="h-4 w-4" /> Valider l'opération</button>
                 </div>
