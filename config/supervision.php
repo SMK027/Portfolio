@@ -30,6 +30,51 @@ return [
      */
     'permissions' => \App\Support\ServicePermissions::catalog(),
 
+    // Noms des champs lus par le middleware « supervised » et le composant <x-supervision::fields />.
+    'fields' => [
+        'identifier' => 'supervisor_identifier',
+        'pin' => 'supervisor_pin',
+    ],
+
+    /*
+     * Interface : formulaire commun d'identification superviseur.
+     * Aucun style n'est imposé : chaque élément reçoit les classes ci-dessous (vides par défaut),
+     * à adapter au framework CSS de l'application (Bootstrap, Tailwind…). Publier les vues reste possible.
+     */
+    'ui' => [
+        // Préfixe des routes de la page de validation (GET/POST /supervision/validation/{id}).
+        'route_prefix' => 'supervision',
+        'route_middleware' => ['web'],
+
+        // Gabarit de l'application qu'étend la page de validation (null = page HTML autonome) et section remplie.
+        'layout' => null,
+        'section' => 'content',
+
+        // Feuille de style minimale du package, injectée dans la page autonome et le composant (false = aucune).
+        'stylesheet' => false,
+
+        // Durée de validité (minutes) d'une demande de validation en attente.
+        'ttl' => 10,
+
+        'classes' => [
+            'page' => '',          // conteneur de la page de validation
+            'title' => '',
+            'summary' => '',       // rappel de l'opération demandée
+            'form' => '',
+            'fieldset' => '',
+            'legend' => '',
+            'group' => '',         // bloc libellé + champ
+            'label' => '',
+            'input' => '',
+            'input_error' => '',   // ajoutée au champ en erreur (ex. « is-invalid »)
+            'help' => '',
+            'error' => '',
+            'actions' => '',
+            'submit' => '',
+            'cancel' => '',
+        ],
+    ],
+
     // Supprimer côté plateforme les permissions qui ne sont plus déclarées ici.
     'prune_permissions' => false,
 ];

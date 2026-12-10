@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "71ab849bdcb9202537f8fa6f7f42309d",
+    "content-hash": "12ed760e0ec86e3b6e4a5f2f15d9aad8",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -2611,17 +2611,24 @@
         },
         {
             "name": "leofranz/supervision-client",
-            "version": "v1.0.0",
+            "version": "v1.1.1",
             "source": {
                 "type": "git",
                 "url": "ssh://git@git.leofranz.fr:2222/lfranz26/supervision-package.git",
-                "reference": "cd29e9d280c4523aa902216c0cc45660142bccb1"
+                "reference": "c4f3f3c43dfafb6fc69964903e1af7b7467fe410"
             },
             "require": {
+                "ext-openssl": "*",
                 "illuminate/console": "^11.0|^12.0|^13.0",
                 "illuminate/http": "^11.0|^12.0|^13.0",
                 "illuminate/support": "^11.0|^12.0|^13.0",
+                "illuminate/validation": "^11.0|^12.0|^13.0",
+                "illuminate/view": "^11.0|^12.0|^13.0",
                 "php": "^8.2"
+            },
+            "require-dev": {
+                "orchestra/testbench": "^9.0|^10.0|^11.0",
+                "phpunit/phpunit": "^11.0|^12.0"
             },
             "type": "library",
             "extra": {
@@ -2639,11 +2646,21 @@
                     "LeoFranz\\SupervisionClient\\": "src/"
                 }
             },
+            "autoload-dev": {
+                "psr-4": {
+                    "LeoFranz\\SupervisionClient\\Tests\\": "tests/"
+                }
+            },
+            "scripts": {
+                "test": [
+                    "phpunit"
+                ]
+            },
             "license": [
                 "proprietary"
             ],
             "description": "Client Laravel pour la plateforme de supervision centralisée, avec fallback local.",
-            "time": "2026-12-09T08:24:49+00:00"
+            "time": "2026-12-10T11:40:51+00:00"
         },
         {
             "name": "maennchen/zipstream-php",
