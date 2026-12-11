@@ -25,6 +25,7 @@
                     <button class="btn-primary"><x-icon name="lock" class="h-4 w-4" /> Valider l'opération</button>
                 </div>
             </form>
+            <x-supervision-mobile scope="operation" route="supervision.mobile" />
             <form method="POST" action="{{ route('supervision.destroy') }}">
                 @csrf @method('DELETE')
                 <button class="btn-ghost btn-sm">Annuler l'opération</button>

@@ -12,5 +12,8 @@
             <x-supervision-fields />
             <button type="submit" class="btn-primary w-full">Valider et continuer</button>
         </form>
+        <div class="card mx-auto mt-4 max-w-sm p-6 text-left">
+            <x-supervision-mobile scope="throttle" route="throttle-supervision.mobile" class="space-y-3" />
+        </div>
     @endsection
 @endif

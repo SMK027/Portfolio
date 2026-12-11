@@ -45,6 +45,12 @@ Route::get('/hors-ligne', [\App\Http\Controllers\PwaController::class, 'offline'
 // Erreur 429 : validation superviseur puis rejeu de la requête bloquée (App\Services\ThrottleSupervision).
 Route::get('/limite/superviseur', [\App\Http\Controllers\ThrottleSupervisionController::class, 'show'])->name('throttle-supervision.show');
 Route::post('/limite/superviseur', [\App\Http\Controllers\ThrottleSupervisionController::class, 'store'])->name('throttle-supervision.store');
+Route::controller(\App\Http\Controllers\ThrottleSupervisionController::class)->prefix('/limite/superviseur/mobile')->name('throttle-supervision.mobile')->group(function () {
+    Route::post('/', 'mobile')->middleware('throttle:10,1');
+    Route::get('/', 'mobileStatus')->middleware('throttle:60,1')->name('.status');
+    Route::get('/reprise', 'mobileResume')->name('.resume');
+    Route::delete('/', 'mobileCancel')->name('.cancel');
+});
 
 // Pages publiques : en français, puis en anglais sous /en (voir routes/public.php).
 Route::group([], base_path('routes/public.php'));
@@ -76,6 +82,11 @@ Route::middleware('auth')->prefix('supervision')->name('supervision.')->controll
     Route::get('/', 'show')->name('show');
     Route::post('/', 'store')->middleware('throttle:20,1')->name('store');
     Route::delete('/', 'destroy')->name('destroy');
+    // Validation sur mobile (App\Http\Controllers\Concerns\HandlesMobileSupervision)
+    Route::post('/mobile', 'mobile')->middleware('throttle:10,1')->name('mobile');
+    Route::get('/mobile', 'mobileStatus')->middleware('throttle:60,1')->name('mobile.status');
+    Route::get('/mobile/reprise', 'mobileResume')->name('mobile.resume');
+    Route::delete('/mobile', 'mobileCancel')->name('mobile.cancel');
 });
 
 Route::middleware('auth')->group(function () {

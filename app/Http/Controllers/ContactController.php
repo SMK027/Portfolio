@@ -28,6 +28,8 @@ use Illuminate\View\View;
  */
 class ContactController extends Controller
 {
+    use Concerns\HandlesMobileSupervision;
+
     private const SESSION_KEY = 'contact_verification_id';
 
     /** Habilitation superviseur permettant de se passer du code de vérification. */
@@ -131,11 +133,17 @@ class ContactController extends Controller
             'requête' => 'POST /'.$request->path(),
         ]);
 
+        return $this->completeSupervised($request, $mailer, $verification, $check['supervisor']);
+    }
+
+    /** Envoi validé par un superviseur (PIN, badge ou mobile). */
+    private function completeSupervised(Request $request, SafeMailer $mailer, ContactVerification $verification, array $supervisor): RedirectResponse
+    {
         $response = $this->complete($request, $mailer, $verification,
             'Merci ! Votre message a bien été envoyé (validation superviseur), je vous répondrai rapidement.');
 
-        $audit->record('supervision.used', meta: [
-            'superviseur' => Supervision::supervisorLabel($check['supervisor']),
+        app(AuditTrail::class)->record('supervision.used', meta: [
+            'superviseur' => Supervision::supervisorLabel($supervisor),
             'opérations'  => [self::SKIP_OPERATION],
             'message'     => $verification->contact_message_id,
         ], force: true);
@@ -254,5 +262,34 @@ class ContactController extends Controller
             'E-mail'     => $message->email,
             'Adresse IP' => $message->ip_address ?? 'inconnue',
         ], route('admin.messages.show', $message));
+    }
+
+    protected function mobileScope(): string
+    {
+        return 'contact';
+    }
+
+    protected function mobileShowUrl(): string
+    {
+        return route('contact.verification');
+    }
+
+    protected function mobileTarget(Request $request): ?array
+    {
+        $verification = $this->pending($request);
+
+        return $verification && $this->anySupervisor()
+            ? [[self::SKIP_OPERATION], ['e-mail' => $verification->email, 'requête' => 'POST /'.$request->path()]]
+            : null;
+    }
+
+    protected function mobileApproved(Request $request, array $operations, array $supervisor): \Symfony\Component\HttpFoundation\Response|\Illuminate\Contracts\View\View
+    {
+        $verification = $this->pending($request);
+        if (! $verification) {
+            return redirect()->route('contact.show')->with('error', __('Votre demande a expiré : merci de remplir à nouveau le formulaire.'));
+        }
+
+        return $this->completeSupervised($request, app(SafeMailer::class), $verification, $supervisor);
     }
 }

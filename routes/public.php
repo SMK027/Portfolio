@@ -124,6 +124,12 @@ Route::middleware('page:contact')->group(function () {
     Route::post('/contact/verification/superviseur', [ContactController::class, 'supervise'])
         ->middleware('throttle:10,10')
         ->name('contact.supervise');
+    Route::controller(ContactController::class)->prefix('/contact/verification/superviseur/mobile')->name('contact.supervise.mobile')->group(function () {
+        Route::post('/', 'mobile')->middleware('throttle:10,10');
+        Route::get('/', 'mobileStatus')->middleware('throttle:60,1')->name('.status');
+        Route::get('/reprise', 'mobileResume')->name('.resume');
+        Route::delete('/', 'mobileCancel')->name('.cancel');
+    });
     Route::post('/contact/verification/renvoyer', [ContactController::class, 'resend'])
         ->middleware('throttle:5,10')
         ->name('contact.resend');

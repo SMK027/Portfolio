@@ -31,6 +31,9 @@ class Supervision
 
     public const BYPASS_FIELD = '_supervision_bypass';
 
+    /** Message flash : demande mobile refusée ou expirée. */
+    public const MOBILE_ERROR = 'supervision_mobile_error';
+
     public const ATTRIBUTES = ['username' => 'identifiant ou badge superviseur', 'pin' => 'code PIN'];
 
     /**
@@ -183,6 +186,141 @@ class Supervision
         ] + $context, force: true);
 
         return ['operations' => $granted, 'supervisor' => $supervisor];
+    }
+
+    /** Option « Valider sur mobile » proposée sur les écrans superviseur. */
+    public static function mobileEnabled(): bool
+    {
+        return (bool) config('supervision.ui.mobile', true);
+    }
+
+    /**
+     * Envoie une demande d'approbation sur le mobile du superviseur, une par opération,
+     * et la garde en session sous $scope (un écran = un scope) jusqu'à la réponse.
+     *
+     * @param  list<string>  $operations
+     *
+     * @throws ValidationException aucune demande n'a pu être envoyée (champ « username »)
+     */
+    public static function requestMobile(Request $request, string $scope, string $identifier, array $operations, array $context = []): void
+    {
+        $client = app(SupervisionClient::class);
+        $actor = $request->user()?->name ?? 'visiteur ('.$request->ip().')';
+        $approvals = [];
+        $failure = null;
+
+        foreach ($operations as $operation) {
+            $response = $client->requestApproval($identifier, $operation, $actor, $context);
+            if (($response['status'] ?? null) === 'pending' && ! empty($response['id'])) {
+                $approvals[$operation] = (string) $response['id'];
+            } else {
+                $failure ??= $response;
+            }
+        }
+
+        if (! $approvals) {
+            app(AuditTrail::class)->record('supervision.failed', meta: array_filter([
+                'identifiant' => $identifier,
+                'méthode'     => 'mobile',
+                'raison'      => 'demande mobile impossible : '.($failure['result'] ?? 'inconnu'),
+                'opérations'  => $operations,
+            ] + $context), force: true);
+
+            throw ValidationException::withMessages(['username' => match ($failure['result'] ?? null) {
+                'no_device'   => 'Ce superviseur n\'a pas d\'appareil mobile enrôlé : utilisez votre PIN ou votre badge.',
+                'unavailable' => 'La validation sur mobile est momentanément indisponible : utilisez votre PIN ou votre badge.',
+                default       => 'Demande impossible pour ce superviseur.',
+            }]);
+        }
+
+        $request->session()->put('supervision.mobile.'.$scope, [
+            'identifier' => $identifier,
+            'approvals'  => $approvals,
+            'decisions'  => [],
+            'context'    => $context,
+            'expires'    => now()->addMinutes(3)->getTimestamp(),
+        ]);
+    }
+
+    /** Demande mobile en cours pour cet écran. */
+    public static function mobilePending(Request $request, string $scope): ?array
+    {
+        $mobile = $request->session()->get('supervision.mobile.'.$scope);
+        if ($mobile && $mobile['expires'] < now()->getTimestamp()) {
+            self::forgetMobile($request, $scope);
+
+            return null;
+        }
+
+        return $mobile;
+    }
+
+    public static function forgetMobile(Request $request, string $scope): void
+    {
+        $request->session()->forget('supervision.mobile.'.$scope);
+    }
+
+    /**
+     * Réponse du superviseur : « pending » tant qu'une demande reste sans réponse, puis
+     * « approved » (opérations accordées) ou « denied » (message). La décision est journalisée
+     * et la demande retirée de la session.
+     *
+     * @return array{state: string, message?: string, operations?: list<string>, supervisor?: array{identifier: string, name: ?string}}
+     */
+    public static function mobileStatus(Request $request, string $scope): array
+    {
+        $mobile = self::mobilePending($request, $scope);
+        if (! $mobile) {
+            return ['state' => 'denied', 'message' => 'Aucune demande en cours (délai dépassé ?). Recommencez.'];
+        }
+
+        $client = app(SupervisionClient::class);
+        foreach ($mobile['approvals'] as $operation => $id) {
+            if (isset($mobile['decisions'][$operation])) {
+                continue;
+            }
+            $status = $client->approvalStatus($id, $operation);
+            if ($status instanceof VerificationResult) {
+                $mobile['decisions'][$operation] = ['granted' => $status->granted, 'result' => $status->result, 'supervisor' => $status->supervisor];
+            }
+        }
+        $request->session()->put('supervision.mobile.'.$scope, $mobile);
+
+        if (count($mobile['decisions']) < count($mobile['approvals'])) {
+            return ['state' => 'pending'];
+        }
+
+        self::forgetMobile($request, $scope);
+        $granted = array_keys(array_filter($mobile['decisions'], fn ($d) => $d['granted']));
+        $audit = app(AuditTrail::class);
+
+        if (! $granted) {
+            $results = array_unique(array_column($mobile['decisions'], 'result'));
+            $audit->record('supervision.failed', meta: [
+                'identifiant' => $mobile['identifier'],
+                'méthode'     => 'mobile',
+                'raison'      => 'refus sur mobile : '.implode(', ', $results),
+                'opérations'  => array_keys($mobile['approvals']),
+            ] + $mobile['context'], force: true);
+
+            return ['state' => 'denied', 'message' => match (true) {
+                in_array('refused', $results, true) => 'Le superviseur a refusé l\'opération.',
+                in_array('expired', $results, true) => 'Demande expirée sans réponse du superviseur.',
+                default                             => 'Ce superviseur n\'est pas habilité à valider cette opération.',
+            }];
+        }
+
+        $supervisor = collect($mobile['decisions'])->firstWhere('granted', true)['supervisor'] ?? null;
+        $supervisor = ['identifier' => $supervisor['identifier'] ?? $mobile['identifier'], 'name' => $supervisor['name'] ?? null];
+        $audit->record('supervision.granted', meta: [
+            'superviseur' => self::supervisorLabel($supervisor),
+            'compte'      => $request->user()?->name ?? 'visiteur ('.$request->ip().')',
+            'opérations'  => $granted,
+            'source'      => 'api',
+            'méthode'     => 'mobile',
+        ] + $mobile['context'], force: true);
+
+        return ['state' => 'approved', 'operations' => $granted, 'supervisor' => $supervisor];
     }
 
     /** « 0012 (Léo FRANZ) » */

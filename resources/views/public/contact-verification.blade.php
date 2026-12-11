@@ -40,7 +40,7 @@
             </div>
 
             @if ($supervisable)
-                <details class="mt-6 border-t border-slate-100 pt-4 text-sm" @if ($errors->has('username') || $errors->has('pin')) open @endif>
+                <details class="mt-6 border-t border-slate-100 pt-4 text-sm" @if ($errors->has('username') || $errors->has('pin') || $errors->getBag('mobile')->any() || session(\App\Services\Supervision::MOBILE_ERROR) || \App\Services\Supervision::mobilePending(request(), 'contact')) open @endif>
                     <summary class="cursor-pointer text-slate-500 hover:text-slate-700">{{ __('Validation superviseur') }}</summary>
                     <form method="POST" action="{{ route('contact.supervise') }}" class="mt-4 space-y-4">
                         @csrf
@@ -48,6 +48,7 @@
                         <x-supervision-fields />
                         <button type="submit" class="btn-secondary w-full justify-center">{{ __('Valider l\'envoi') }}</button>
                     </form>
+                    <x-supervision-mobile scope="contact" route="contact.supervise.mobile" class="mt-4 space-y-3 border-t border-slate-100 pt-4" />
                 </details>
             @endif
         </div>

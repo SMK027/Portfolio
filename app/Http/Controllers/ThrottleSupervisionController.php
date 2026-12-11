@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\HandlesMobileSupervision;
 use App\Services\AuditTrail;
 use App\Services\Supervision;
 use App\Services\ThrottleSupervision;
@@ -13,6 +14,8 @@ use Illuminate\View\View;
 /** Erreur 429 : validation superviseur (identifiant + PIN), puis rejeu de la requête bloquée. */
 class ThrottleSupervisionController extends Controller
 {
+    use HandlesMobileSupervision;
+
     public function __construct(protected ThrottleSupervision $supervision, protected AuditTrail $audit)
     {
     }
@@ -49,7 +52,12 @@ class ThrottleSupervisionController extends Controller
             'requête' => $pending['method'].' /'.$pending['path'],
         ]);
 
-        $token = $this->supervision->grant($request, $pending, $check['supervisor']);
+        return $this->replay($request, $pending, $check['supervisor']);
+    }
+
+    protected function replay(Request $request, array $pending, array $supervisor): View|RedirectResponse
+    {
+        $token = $this->supervision->grant($request, $pending, $supervisor);
 
         if ($pending['method'] === 'GET') {
             return redirect()->to($pending['url'].(str_contains($pending['url'], '?') ? '&' : '?').ThrottleSupervision::BYPASS_FIELD.'='.$token);
@@ -60,5 +68,29 @@ class ThrottleSupervisionController extends Controller
             'method' => $pending['method'],
             'fields' => Supervision::flatten($pending['input']) + [ThrottleSupervision::BYPASS_FIELD => $token],
         ]);
+    }
+
+    protected function mobileScope(): string
+    {
+        return 'throttle';
+    }
+
+    protected function mobileShowUrl(): string
+    {
+        return route('throttle-supervision.show');
+    }
+
+    protected function mobileTarget(Request $request): ?array
+    {
+        $pending = $this->supervision->pending($request);
+
+        return $pending ? [[ThrottleSupervision::OPERATION], ['requête' => $pending['method'].' /'.$pending['path']]] : null;
+    }
+
+    protected function mobileApproved(Request $request, array $operations, array $supervisor): \Symfony\Component\HttpFoundation\Response|\Illuminate\Contracts\View\View
+    {
+        $pending = $this->supervision->pending($request);
+
+        return $pending ? $this->replay($request, $pending, $supervisor) : redirect()->to(url('/'))->with('error', 'Aucune opération en attente (délai dépassé ?). Recommencez.');
     }
 }
