@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "12ed760e0ec86e3b6e4a5f2f15d9aad8",
+    "content-hash": "46b598aa4f4a40b11c46b495ef1ad2f5",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -2611,11 +2611,11 @@
         },
         {
             "name": "leofranz/supervision-client",
-            "version": "v1.1.1",
+            "version": "v1.2.0",
             "source": {
                 "type": "git",
                 "url": "ssh://git@git.leofranz.fr:2222/lfranz26/supervision-package.git",
-                "reference": "c4f3f3c43dfafb6fc69964903e1af7b7467fe410"
+                "reference": "40ede37770dde4541b37678a6824d582d0dfeed1"
             },
             "require": {
                 "ext-openssl": "*",
@@ -2660,7 +2660,7 @@
                 "proprietary"
             ],
             "description": "Client Laravel pour la plateforme de supervision centralisée, avec fallback local.",
-            "time": "2026-12-10T11:40:51+00:00"
+            "time": "2026-12-11T09:12:56+00:00"
         },
         {
             "name": "maennchen/zipstream-php",

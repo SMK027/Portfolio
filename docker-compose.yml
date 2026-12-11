@@ -90,6 +90,7 @@ services:
       - SUPERVISION_FALLBACK=${SUPERVISION_FALLBACK:-true}
       - SUPERVISION_FALLBACK_MAX_AGE=${SUPERVISION_FALLBACK_MAX_AGE:-168}
       - SUPERVISION_SCHEDULE=${SUPERVISION_SCHEDULE:-*/5 * * * *}
+      - SUPERVISION_MOBILE=${SUPERVISION_MOBILE:-true}
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.${COMPOSE_PROJECT_NAME}.rule=Host(`${APP_DOMAIN:-app.example.com}`)"

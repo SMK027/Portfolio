@@ -53,6 +53,9 @@ return [
         // Feuille de style minimale du package, injectée dans la page autonome et le composant (false = aucune).
         'stylesheet' => false,
 
+        // Proposer « Valider sur mobile » (application mobile des superviseurs) sur la page de validation.
+        'mobile' => (bool) env('SUPERVISION_MOBILE', true),
+
         // Durée de validité (minutes) d'une demande de validation en attente.
         'ttl' => 10,
 
